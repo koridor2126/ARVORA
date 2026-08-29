@@ -1,0 +1,188 @@
+import React from "react";
+import { AppContextProvider, useApp } from "./context/AppContext";
+import { SplashScreen } from "./components/screens/SplashScreen";
+import { OnboardingScreen } from "./components/screens/OnboardingScreen";
+import { AuthScreen } from "./components/screens/AuthScreen";
+import { StudentSetupScreen } from "./components/screens/StudentSetupScreen";
+import { Header } from "./components/common/Header";
+import { BottomNav } from "./components/common/BottomNav";
+import { SidebarNav } from "./components/common/SidebarNav";
+import { SubscriptionModal } from "./components/common/SubscriptionModal";
+import { RoleSwitcherModal } from "./components/common/RoleSwitcherModal";
+import { InteractiveQuizModal } from "./components/student/InteractiveQuizModal";
+import { CategoryLevelsModal } from "./components/student/CategoryLevelsModal";
+import { NotificationModal } from "./components/student/NotificationModal";
+import { LevelUpModal } from "./components/student/LevelUpModal";
+
+// Student Views
+import { StudentDashboard } from "./components/student/StudentDashboard";
+import { LearningScreen } from "./components/student/LearningScreen";
+import { MentorAIScreen } from "./components/student/MentorAIScreen";
+import { AchievementsScreen } from "./components/student/AchievementsScreen";
+import { ProfileScreen } from "./components/screens/ProfileScreen";
+
+// Role Dashboards
+import { TeacherDashboard } from "./components/dashboards/TeacherDashboard";
+import { ParentDashboard } from "./components/dashboards/ParentDashboard";
+import { PrincipalDashboard } from "./components/dashboards/PrincipalDashboard";
+import { TUDashboard } from "./components/dashboards/TUDashboard";
+import { SchoolAdminDashboard } from "./components/dashboards/SchoolAdminDashboard";
+import { SuperAdminDashboard } from "./components/dashboards/SuperAdminDashboard";
+
+const MainAppContent: React.FC = () => {
+  const {
+    currentScreen,
+    setCurrentScreen,
+    currentRole,
+    activeTab,
+    toastMessage,
+    hasCompletedOnboarding,
+    setHasCompletedOnboarding,
+  } = useApp();
+
+  // 1. Initial Launch Sequences
+  if (currentScreen === "splash") {
+    return (
+      <SplashScreen
+        onFinish={() => {
+          if (!hasCompletedOnboarding) {
+            setCurrentScreen("onboarding");
+          } else {
+            setCurrentScreen("main");
+          }
+        }}
+      />
+    );
+  }
+
+  if (currentScreen === "onboarding") {
+    return (
+      <OnboardingScreen
+        onComplete={() => {
+          setHasCompletedOnboarding(true);
+          setCurrentScreen("auth");
+        }}
+        onLoginClick={() => {
+          setHasCompletedOnboarding(true);
+          setCurrentScreen("auth");
+        }}
+      />
+    );
+  }
+
+  if (currentScreen === "auth") {
+    return (
+      <AuthScreen
+        onSuccess={(isStudentSetupRequired) => {
+          if (isStudentSetupRequired) {
+            setCurrentScreen("setup_student");
+          } else {
+            setCurrentScreen("main");
+          }
+        }}
+      />
+    );
+  }
+
+  if (currentScreen === "setup_student") {
+    return (
+      <StudentSetupScreen
+        onComplete={() => {
+          setCurrentScreen("main");
+        }}
+      />
+    );
+  }
+
+  // 2. Main Dashboard & Workspace Routing
+  const renderMainContent = () => {
+    // If on Profile Tab (any role)
+    if (activeTab === "profil") {
+      return <ProfileScreen />;
+    }
+
+    // Role-specific screens
+    switch (currentRole) {
+      case "siswa":
+        switch (activeTab) {
+          case "beranda":
+            return <StudentDashboard />;
+          case "belajar":
+            return <LearningScreen />;
+          case "mentor_ai":
+            return <MentorAIScreen />;
+          case "prestasi":
+            return <AchievementsScreen />;
+          default:
+            return <StudentDashboard />;
+        }
+
+      case "guru":
+        return <TeacherDashboard />;
+
+      case "orang_tua":
+        return <ParentDashboard />;
+
+      case "kepala_sekolah":
+        return <PrincipalDashboard />;
+
+      case "staf_tu":
+        return <TUDashboard />;
+
+      case "admin_sekolah":
+        return <SchoolAdminDashboard />;
+
+      case "super_admin":
+        return <SuperAdminDashboard />;
+
+      default:
+        return <StudentDashboard />;
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-[#F7F9FC] text-[#172033] flex flex-col antialiased selection:bg-[#1557D6] selection:text-white">
+      {/* Toast Feedback Notification */}
+      {toastMessage && (
+        <div className="fixed top-4 left-1/2 -translate-x-1/2 z-50 px-4 py-2 bg-[#172033] text-white text-xs font-bold rounded-full shadow-lg border border-white/10 animate-fade-in flex items-center gap-2">
+          <span>{toastMessage}</span>
+        </div>
+      )}
+
+      {/* Modals */}
+      <SubscriptionModal />
+      <RoleSwitcherModal />
+      <InteractiveQuizModal />
+      <CategoryLevelsModal />
+      <NotificationModal />
+      <LevelUpModal />
+
+      <div className="flex flex-1">
+        {/* Desktop Sidebar Navigation */}
+        <SidebarNav />
+
+        {/* Main Content Viewport */}
+        <div className="flex-1 flex flex-col min-w-0">
+          {/* Top Sticky Header */}
+          <Header />
+
+          {/* Body Content */}
+          <main className="flex-1 p-4 md:p-6 max-w-6xl w-full mx-auto">
+            {renderMainContent()}
+          </main>
+        </div>
+      </div>
+
+      {/* Mobile Bottom Navigation */}
+      <BottomNav />
+    </div>
+  );
+};
+
+export default function App() {
+  return (
+    <AppContextProvider>
+      <MainAppContent />
+    </AppContextProvider>
+  );
+}
