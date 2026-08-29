@@ -1,27 +1,50 @@
-import React, { useState } from "react";
+import React, { useState, useMemo } from "react";
 import { useApp } from "../../context/AppContext";
-import { Subject, Chapter, QuestionItem } from "../../types";
+import { Subject, Chapter } from "../../types";
 import {
   BookOpen,
-  Filter,
+  Search,
   CheckCircle2,
   Clock,
-  ArrowLeft,
   PlayCircle,
-  HelpCircle,
-  Award,
   Zap,
+  Award,
   ChevronRight,
   Sparkles,
+  Filter,
+  Bookmark,
+  BookmarkCheck,
+  RotateCcw,
+  Bot,
   Layers,
-  Sparkle,
+  FileText,
+  HelpCircle,
+  BarChart3,
+  X,
 } from "lucide-react";
 import {
   MathCalculatorIllustration,
   ScienceFlasksIllustration,
   IndonesianBookIllustration,
   EnglishBigBenIllustration,
+  WorldKnowledgeIllustration,
+  MentorAIRobot3DIllustration,
 } from "./StudentVisuals";
+import {
+  CURRICULUM_LESSONS,
+  CURRICULUM_PRACTICE_SETS,
+  CURRICULUM_QUICK_QUIZZES,
+  CURRICULUM_EXAM_CONFIGS,
+  INITIAL_LEARNING_RECOMMENDATIONS,
+} from "../../data/curriculumData";
+import { MaterialReaderView } from "./MaterialReaderView";
+import { InteractivePracticeView } from "./InteractivePracticeView";
+import { QuickQuizView } from "./QuickQuizView";
+import { ExamSimulationView } from "./ExamSimulationView";
+import { SubjectDetailView } from "./SubjectDetailView";
+
+type LearningTab = "semua" | "kuis_cepat" | "simulasi_ujian" | "rekomendasi" | "tersimpan";
+type ViewMode = "catalog" | "subject_detail" | "material_reader" | "practice" | "quick_quiz" | "exam_simulation";
 
 export const LearningScreen: React.FC = () => {
   const {
@@ -30,420 +53,528 @@ export const LearningScreen: React.FC = () => {
     activeSubject,
     setActiveSubject,
     chapters,
-    questions,
-    markChapterComplete,
-    addXP,
+    resumeState,
+    updateResumeState,
+    bookmarkedLessons,
+    toggleBookmarkLesson,
+    setActiveMentorQuery,
+    setActiveTab,
     showToast,
   } = useApp();
 
-  const [activeFilter, setActiveFilter] = useState<"semua" | "sedang_dipelajari" | "selesai">("semua");
-  const [selectedChapter, setSelectedChapter] = useState<Chapter | null>(null);
-  const [activeQuizQuestion, setActiveQuizQuestion] = useState<number | null>(null);
-  const [selectedOption, setSelectedOption] = useState<number | null>(null);
-  const [quizSubmitted, setQuizSubmitted] = useState<boolean>(false);
+  // Internal Navigation State
+  const [viewMode, setViewMode] = useState<ViewMode>("catalog");
+  const [activeTabFilter, setActiveTabFilter] = useState<LearningTab>("semua");
+  const [searchQuery, setSearchQuery] = useState<string>("");
 
-  // Filter subjects based on tab
-  const filteredSubjects = subjects.filter((subj) => {
-    if (activeFilter === "sedang_dipelajari") {
-      return subj.completed_percentage > 0 && subj.completed_percentage < 100;
-    }
-    if (activeFilter === "selesai") {
-      return subj.completed_percentage === 100;
-    }
-    return true;
-  });
+  // Sub-view selected entities
+  const [selectedLessonId, setSelectedLessonId] = useState<string>("les_smp_mat_1");
+  const [selectedPracticeSetId, setSelectedPracticeSetId] = useState<string>("ch_smp_mat_1");
+  const [selectedQuizId, setSelectedQuizId] = useState<string>("qq_mat_smp_1");
+  const [selectedExamId, setSelectedExamId] = useState<string>("exam_smp_mat_sas");
 
+  // Subject chapters
   const subjectChapters = activeSubject ? chapters[activeSubject.id] || [] : [];
 
-  const handleStartQuiz = () => {
-    setActiveQuizQuestion(0);
-    setSelectedOption(null);
-    setQuizSubmitted(false);
+  // Filtered Subjects based on Search
+  const filteredSubjects = useMemo(() => {
+    const q = (searchQuery || "").toLowerCase();
+    return subjects.filter((subj) => {
+      const name = (subj.name || "").toLowerCase();
+      const desc = (subj.description || "").toLowerCase();
+      return name.includes(q) || desc.includes(q);
+    });
+  }, [subjects, searchQuery]);
+
+  // Handlers for switching views
+  const handleOpenSubjectDetail = (subj: Subject) => {
+    setActiveSubject(subj);
+    setViewMode("subject_detail");
   };
 
-  const handleAnswerSubmit = (q: QuestionItem) => {
-    if (selectedOption === null) return;
-    setQuizSubmitted(true);
-    if (selectedOption === q.answer) {
-      addXP(q.xp_reward);
-      showToast(`Jawaban Benar! +${q.xp_reward} XP`);
-    } else {
-      showToast(`Jawaban belum tepat. Pelajari pembahasannya ya!`);
+  const handleOpenLesson = (lessonId: string) => {
+    setSelectedLessonId(lessonId);
+    const lesson = CURRICULUM_LESSONS[lessonId] || CURRICULUM_LESSONS["les_smp_mat_1"];
+    updateResumeState({
+      subjectId: lesson.subject_id,
+      subjectName: lesson.subject_id.includes("mat") ? "Matematika" : "IPA",
+      chapterId: lesson.chapter_id,
+      chapterTitle: `Bab ${lesson.lesson_number}: ${lesson.title}`,
+      lessonId: lesson.id,
+      lessonTitle: lesson.title,
+      progressPercentage: 80,
+      lastAccessedTime: "Baru saja",
+    });
+    setViewMode("material_reader");
+  };
+
+  const handleOpenPractice = (chapterId: string) => {
+    setSelectedPracticeSetId(chapterId);
+    setViewMode("practice");
+  };
+
+  const handleOpenQuickQuiz = (quizId: string) => {
+    setSelectedQuizId(quizId);
+    setViewMode("quick_quiz");
+  };
+
+  const handleOpenExam = (examId: string) => {
+    setSelectedExamId(examId);
+    setViewMode("exam_simulation");
+  };
+
+  const handleAskMentorAI = (context: { subject: string; topic: string; query?: string }) => {
+    setActiveMentorQuery({
+      subject: context.subject,
+      topic: context.topic,
+      query: context.query || `Bantu saya memahami ${context.topic}`,
+    });
+    setActiveTab("tanya_ai");
+    showToast(`🤖 Terhubung ke Mentor AI dengan topik: ${context.topic}`);
+  };
+
+  // -----------------------------------------------------------------------
+  // RENDER SUB-VIEWS (Material Reader, Practice, Quiz, Exam, Subject Detail)
+  // -----------------------------------------------------------------------
+
+  if (viewMode === "material_reader") {
+    const currentLesson =
+      CURRICULUM_LESSONS[selectedLessonId] || CURRICULUM_LESSONS["les_smp_mat_1"];
+    return (
+      <MaterialReaderView
+        lesson={currentLesson}
+        onBack={() => setViewMode(activeSubject ? "subject_detail" : "catalog")}
+        onStartPractice={() => handleOpenPractice(currentLesson.chapter_id)}
+        onAskMentorAI={handleAskMentorAI}
+      />
+    );
+  }
+
+  if (viewMode === "practice") {
+    const practiceSet =
+      CURRICULUM_PRACTICE_SETS[selectedPracticeSetId] ||
+      CURRICULUM_PRACTICE_SETS["ch_smp_mat_1"];
+    return (
+      <InteractivePracticeView
+        practiceSet={practiceSet}
+        onBack={() => setViewMode(activeSubject ? "subject_detail" : "catalog")}
+        onContinueNextTopic={() => handleOpenLesson("les_smp_mat_2")}
+        onAskMentorAI={handleAskMentorAI}
+      />
+    );
+  }
+
+  if (viewMode === "quick_quiz") {
+    const quizItem =
+      CURRICULUM_QUICK_QUIZZES.find((q) => q.id === selectedQuizId) ||
+      CURRICULUM_QUICK_QUIZZES[0];
+    return (
+      <QuickQuizView
+        quiz={quizItem}
+        onBack={() => setViewMode("catalog")}
+        onFinishQuiz={() => setViewMode("catalog")}
+      />
+    );
+  }
+
+  if (viewMode === "exam_simulation") {
+    const examConfig =
+      CURRICULUM_EXAM_CONFIGS.find((e) => e.id === selectedExamId) ||
+      CURRICULUM_EXAM_CONFIGS[0];
+    return (
+      <ExamSimulationView
+        examConfig={examConfig}
+        onBack={() => setViewMode("catalog")}
+        onOpenRemedialLesson={(chapId) => handleOpenLesson("les_smp_mat_3")}
+      />
+    );
+  }
+
+  if (viewMode === "subject_detail" && activeSubject) {
+    return (
+      <SubjectDetailView
+        subject={activeSubject}
+        chapters={subjectChapters}
+        onBack={() => {
+          setActiveSubject(null);
+          setViewMode("catalog");
+        }}
+        onOpenLesson={handleOpenLesson}
+        onOpenPractice={handleOpenPractice}
+        onOpenQuickQuiz={handleOpenQuickQuiz}
+      />
+    );
+  }
+
+  // -----------------------------------------------------------------------
+  // DEFAULT MASTER LEARNING CENTER VIEW
+  // -----------------------------------------------------------------------
+
+  const renderSubjectIllustration = (iconType: string) => {
+    switch (iconType) {
+      case "math":
+        return <MathCalculatorIllustration className="w-14 h-14 sm:w-16 sm:h-16" />;
+      case "science":
+        return <ScienceFlasksIllustration className="w-14 h-14 sm:w-16 sm:h-16" />;
+      case "indonesian":
+        return <IndonesianBookIllustration className="w-14 h-14 sm:w-16 sm:h-16" />;
+      case "english":
+        return <EnglishBigBenIllustration className="w-14 h-14 sm:w-16 sm:h-16" />;
+      default:
+        return <WorldKnowledgeIllustration className="w-14 h-14 sm:w-16 sm:h-16" />;
     }
-  };
-
-  const getSubjectIllustration = (name: string) => {
-    const lower = name.toLowerCase();
-    if (lower.includes("mat")) return <MathCalculatorIllustration className="w-16 h-16 sm:w-20 sm:h-20" />;
-    if (lower.includes("ipa") || lower.includes("sains")) return <ScienceFlasksIllustration className="w-16 h-16 sm:w-20 sm:h-20" />;
-    if (lower.includes("indo")) return <IndonesianBookIllustration className="w-16 h-16 sm:w-20 sm:h-20" />;
-    return <EnglishBigBenIllustration className="w-16 h-16 sm:w-20 sm:h-20" />;
-  };
-
-  const getSubjectTheme = (name: string) => {
-    const lower = name.toLowerCase();
-    if (lower.includes("mat")) return { bg: "from-[#EFF6FF] to-white", border: "hover:border-blue-300", text: "text-[#2563EB]", bar: "bg-[#2563EB]" };
-    if (lower.includes("ipa") || lower.includes("sains")) return { bg: "from-[#ECFDF5] to-white", border: "hover:border-emerald-300", text: "text-emerald-600", bar: "bg-emerald-500" };
-    if (lower.includes("indo")) return { bg: "from-[#FFF1F2] to-white", border: "hover:border-rose-300", text: "text-rose-600", bar: "bg-rose-500" };
-    return { bg: "from-[#FAF5FF] to-white", border: "hover:border-purple-300", text: "text-purple-600", bar: "bg-purple-500" };
   };
 
   return (
     <div className="space-y-6 pb-24 md:pb-12 max-w-4xl mx-auto select-none">
-      {/* If drilling into a specific subject */}
-      {activeSubject ? (
-        <div className="space-y-4">
-          {/* Breadcrumb Back */}
-          <div className="flex items-center justify-between">
-            <button
-              onClick={() => {
-                setActiveSubject(null);
-                setSelectedChapter(null);
-                setActiveQuizQuestion(null);
-              }}
-              className="inline-flex items-center gap-1.5 text-xs font-bold text-[#1557D6] hover:bg-blue-50 px-3.5 py-2 rounded-xl border border-blue-200 transition-colors cursor-pointer"
-            >
-              <ArrowLeft className="w-4 h-4" />
-              Kembali ke Daftar Pelajaran
-            </button>
+      {/* 1. LEARNING CENTER HEADER */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <div className="flex items-center gap-2">
+            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-blue-50 text-[#1557D6] border border-blue-200">
+              Pusat Belajar Digital
+            </span>
             <span className="text-xs font-bold text-[#6B7280]">
               {studentProfile.education_level.toUpperCase()} • {studentProfile.grade}
             </span>
           </div>
+          <h1 className="text-xl sm:text-2xl font-black font-display text-[#111827] mt-1">
+            Belajar
+          </h1>
+          <p className="text-xs sm:text-sm text-[#4B5563]">
+            Temukan materi kurikulum lengkap, latihan terpandu, dan simulasi ujian.
+          </p>
+        </div>
+      </div>
 
-          {/* Subject Header Card */}
-          <div className="bg-white p-6 rounded-3xl border border-[#E5E7EB] shadow-xs">
-            <div className="flex items-start justify-between gap-4">
-              <div className="flex-1">
-                <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#1557D6] bg-blue-50 px-2.5 py-1 rounded-full border border-blue-200">
-                  Mata Pelajaran
+      {/* 2. SEARCH BAR */}
+      <div className="relative">
+        <Search className="w-4 h-4 text-[#9CA3AF] absolute left-4 top-1/2 -translate-y-1/2" />
+        <input
+          type="text"
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+          placeholder="Cari mata pelajaran, bab, atau materi belajar..."
+          className="w-full bg-white pl-11 pr-10 py-3.5 rounded-2xl border border-[#E5E7EB] text-xs sm:text-sm text-[#111827] placeholder-[#9CA3AF] focus:outline-none focus:ring-2 focus:ring-[#1557D6]/20 focus:border-[#1557D6] transition-all shadow-2xs"
+        />
+        {searchQuery && (
+          <button
+            onClick={() => setSearchQuery("")}
+            className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-[#9CA3AF] hover:text-[#111827]"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        )}
+      </div>
+
+      {/* 3. NAVIGATION SUB-TABS */}
+      <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
+        {[
+          { id: "semua", label: "Semua Pelajaran", icon: BookOpen },
+          { id: "kuis_cepat", label: "⚡ Kuis Kilat", icon: Zap },
+          { id: "simulasi_ujian", label: "📝 Simulasi Ujian", icon: FileText },
+          { id: "rekomendasi", label: "💡 Rekomendasi", icon: Sparkles },
+          { id: "tersimpan", label: "🔖 Tersimpan", icon: Bookmark },
+        ].map((tab) => {
+          const Icon = tab.icon;
+          const isActive = activeTabFilter === tab.id;
+          return (
+            <button
+              key={tab.id}
+              onClick={() => setActiveTabFilter(tab.id as LearningTab)}
+              className={`px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all flex items-center gap-1.5 cursor-pointer ${
+                isActive
+                  ? "bg-[#1557D6] text-white shadow-xs"
+                  : "bg-white text-[#6B7280] border border-[#E5E7EB] hover:bg-slate-50"
+              }`}
+            >
+              <Icon className="w-3.5 h-3.5" />
+              <span>{tab.label}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* 4. RESUME LEARNING ("Lanjutkan Belajar") BANNER */}
+      {activeTabFilter === "semua" && (
+        <div className="bg-gradient-to-r from-blue-50 via-indigo-50/50 to-blue-50 border border-blue-200/80 p-5 sm:p-6 rounded-3xl shadow-xs">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="space-y-1.5 flex-1">
+              <div className="flex items-center gap-2">
+                <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#1557D6] bg-blue-100/80 px-2.5 py-0.5 rounded-full border border-blue-300">
+                  Lanjutkan dari Sini
                 </span>
-                <h1 className="text-xl sm:text-2xl font-black font-display text-[#111827] mt-2">
-                  {activeSubject.name}
-                </h1>
-                <p className="text-xs sm:text-sm text-[#6B7280] mt-1 max-w-xl">
-                  {activeSubject.description}
-                </p>
+                <span className="text-xs text-[#6B7280] font-medium">
+                  {resumeState.subjectName}
+                </span>
               </div>
-              <div className="text-right shrink-0">
-                <div className="text-2xl font-black text-[#1557D6]">
-                  {activeSubject.completed_percentage}%
-                </div>
-                <div className="text-[10px] text-[#6B7280] font-semibold">Terselesaikan</div>
-              </div>
+              <h3 className="text-base sm:text-lg font-black text-[#111827]">
+                {resumeState.chapterTitle}
+              </h3>
+              <p className="text-xs text-[#4B5563]">
+                {resumeState.lessonTitle} •{" "}
+                <strong className="text-[#1557D6]">{resumeState.progressPercentage}% Selesai</strong>
+              </p>
             </div>
 
-            {/* Progress bar */}
-            <div className="w-full bg-slate-100 h-2 rounded-full mt-4 overflow-hidden">
-              <div
-                className="bg-gradient-to-r from-[#0EA5E9] to-[#2563EB] h-full rounded-full"
-                style={{ width: `${activeSubject.completed_percentage}%` }}
-              />
-            </div>
-          </div>
-
-          {/* Interactive Quiz Practice view (if triggered) */}
-          {activeQuizQuestion !== null && questions[activeQuizQuestion] ? (
-            <div className="bg-white p-6 rounded-3xl border border-[#1557D6]/40 ring-4 ring-blue-50 shadow-sm space-y-4">
-              <div className="flex items-center justify-between border-b border-[#E5E7EB] pb-3">
-                <div className="flex items-center gap-2">
-                  <span className="px-3 py-1 rounded-full text-[10px] font-extrabold bg-[#1557D6] text-white">
-                    Latihan Soal
-                  </span>
-                  <span className="text-xs font-bold text-[#111827]">
-                    Soal #{activeQuizQuestion + 1}
-                  </span>
-                </div>
-                <button
-                  onClick={() => setActiveQuizQuestion(null)}
-                  className="text-xs text-[#6B7280] hover:text-[#111827] cursor-pointer"
-                >
-                  Tutup Kuis ✕
-                </button>
-              </div>
-
-              {/* Question Text */}
-              <div className="text-sm sm:text-base font-bold text-[#111827] leading-relaxed">
-                {questions[activeQuizQuestion].question}
-              </div>
-
-              {/* Options */}
-              <div className="space-y-2 pt-2">
-                {questions[activeQuizQuestion].options.map((opt, idx) => {
-                  const isSelected = selectedOption === idx;
-                  const isCorrect = idx === questions[activeQuizQuestion].answer;
-                  let btnStyle = "border-[#E5E7EB] bg-white hover:bg-slate-50";
-
-                  if (quizSubmitted) {
-                    if (isCorrect) {
-                      btnStyle = "border-emerald-500 bg-emerald-50 text-emerald-900 font-bold";
-                    } else if (isSelected && !isCorrect) {
-                      btnStyle = "border-rose-500 bg-rose-50 text-rose-900";
-                    }
-                  } else if (isSelected) {
-                    btnStyle = "border-[#1557D6] bg-blue-50 text-[#1557D6] font-bold ring-2 ring-[#1557D6]/20";
-                  }
-
-                  return (
-                    <button
-                      key={idx}
-                      disabled={quizSubmitted}
-                      onClick={() => setSelectedOption(idx)}
-                      className={`w-full flex items-center gap-3 p-3.5 rounded-2xl border text-left text-xs sm:text-sm transition-all cursor-pointer ${btnStyle}`}
-                    >
-                      <span className="w-7 h-7 rounded-xl bg-slate-100 border border-[#E5E7EB] flex items-center justify-center font-bold text-xs shrink-0">
-                        {String.fromCharCode(65 + idx)}
-                      </span>
-                      <span className="flex-1 font-medium">{opt}</span>
-                      {quizSubmitted && isCorrect && (
-                        <CheckCircle2 className="w-5 h-5 text-emerald-600" />
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
-
-              {/* Submit / Explanation */}
-              {!quizSubmitted ? (
-                <button
-                  disabled={selectedOption === null}
-                  onClick={() => handleAnswerSubmit(questions[activeQuizQuestion])}
-                  className="w-full py-3 rounded-full bg-[#1557D6] hover:bg-[#1244A8] text-white text-xs sm:text-sm font-bold disabled:opacity-50 transition-all cursor-pointer shadow-xs"
-                >
-                  Periksa Jawaban
-                </button>
-              ) : (
-                <div className="space-y-3 pt-2">
-                  <div className="p-4 rounded-2xl bg-blue-50/70 border border-blue-200 text-xs sm:text-sm text-[#111827]">
-                    <div className="font-bold text-[#1557D6] mb-1 flex items-center gap-1.5">
-                      <Sparkles className="w-4 h-4" /> Pembahasan Tuntas:
-                    </div>
-                    {questions[activeQuizQuestion].explanation}
-                  </div>
-                  <button
-                    onClick={() => {
-                      if (activeQuizQuestion < questions.length - 1) {
-                        setActiveQuizQuestion((prev) => (prev !== null ? prev + 1 : 0));
-                        setSelectedOption(null);
-                        setQuizSubmitted(false);
-                      } else {
-                        setActiveQuizQuestion(null);
-                        showToast("🎉 Latihan selesai! Selamat atas pencapaianmu.");
-                      }
-                    }}
-                    className="w-full py-3 rounded-full bg-[#1557D6] text-white text-xs sm:text-sm font-bold cursor-pointer"
-                  >
-                    {activeQuizQuestion < questions.length - 1 ? "Soal Berikutnya ➔" : "Selesai Latihan"}
-                  </button>
-                </div>
-              )}
-            </div>
-          ) : null}
-
-          {/* Chapter List */}
-          <div className="space-y-3">
-            <h2 className="text-sm sm:text-base font-extrabold text-[#111827]">
-              Daftar Bab & Materi Pembelajaran
-            </h2>
-
-            {subjectChapters.length > 0 ? (
-              subjectChapters.map((chap) => (
-                <div
-                  key={chap.id}
-                  className={`bg-white p-4 sm:p-5 rounded-2xl border transition-all ${
-                    chap.is_completed ? "border-emerald-200 bg-emerald-50/10" : "border-[#E5E7EB]"
-                  }`}
-                >
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="flex items-start gap-3">
-                      <div
-                        className={`w-10 h-10 rounded-xl flex items-center justify-center font-bold text-xs shrink-0 border ${
-                          chap.is_completed
-                            ? "bg-emerald-50 text-emerald-600 border-emerald-200"
-                            : "bg-slate-50 text-[#1557D6] border-[#E5E7EB]"
-                        }`}
-                      >
-                        {chap.is_completed ? <CheckCircle2 className="w-5 h-5" /> : chap.chapter_number}
-                      </div>
-                      <div>
-                        <h3 className="text-xs sm:text-sm font-bold text-[#111827]">
-                          Bab {chap.chapter_number}: {chap.title}
-                        </h3>
-                        <p className="text-xs text-[#6B7280] mt-0.5">
-                          {chap.summary}
-                        </p>
-                        <div className="flex items-center gap-3 mt-2 text-[10px] sm:text-xs text-[#6B7280] font-semibold">
-                          <span className="flex items-center gap-1">
-                            <Clock className="w-3.5 h-3.5 text-[#1557D6]" /> {chap.estimated_minutes} Menit
-                          </span>
-                          <span>•</span>
-                          <span>{chap.lessons_count} Topik</span>
-                          <span>•</span>
-                          <span>{chap.questions_count} Soal Latihan</span>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="flex flex-col gap-1.5 shrink-0">
-                      <button
-                        onClick={handleStartQuiz}
-                        className="px-3.5 py-1.5 rounded-full bg-[#1557D6] hover:bg-[#1244A8] text-white text-xs font-bold transition-colors flex items-center gap-1 cursor-pointer"
-                      >
-                        <PlayCircle className="w-3.5 h-3.5" />
-                        <span>Latihan</span>
-                      </button>
-                      {!chap.is_completed && (
-                        <button
-                          onClick={() => markChapterComplete(chap.id)}
-                          className="px-3 py-1 rounded-full border border-[#E5E7EB] text-[10px] font-semibold text-[#6B7280] hover:bg-slate-50 cursor-pointer"
-                        >
-                          Tandai Selesai
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              ))
-            ) : (
-              <div className="p-6 bg-white rounded-2xl border border-[#E5E7EB] text-center text-xs text-[#6B7280]">
-                Bab pembelajaran untuk mata pelajaran ini sedang dipersiapkan oleh tim kurikulum ARVORA.
-              </div>
-            )}
+            <button
+              onClick={() => handleOpenLesson(resumeState.lessonId)}
+              className="px-5 py-3 rounded-2xl bg-[#1557D6] hover:bg-[#1244A8] text-white text-xs sm:text-sm font-bold transition-all flex items-center justify-center gap-2 shrink-0 shadow-xs cursor-pointer"
+            >
+              <span>Lanjut Belajar</span>
+              <ChevronRight className="w-4 h-4" />
+            </button>
           </div>
         </div>
-      ) : (
-        /* Standard Subjects List View matching identical visual template */
-        <div className="space-y-5">
-          {/* Header Banner */}
-          <div className="bg-white p-6 rounded-3xl border border-[#E5E7EB] shadow-xs">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <div>
-                <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#1557D6] bg-blue-50 px-2.5 py-1 rounded-full border border-blue-200">
-                  Ruang Belajar {studentProfile.education_level.toUpperCase()}
-                </span>
-                <h1 className="text-xl sm:text-2xl font-black font-display text-[#111827] mt-1.5">
-                  Mata Pelajaran {studentProfile.grade}
-                </h1>
-                <p className="text-xs sm:text-sm text-[#6B7280] mt-0.5">
-                  Materi terstruktur ketat sesuai Kurikulum Merdeka Indonesia.
-                </p>
-              </div>
+      )}
 
-              {/* Filter Tabs */}
-              <div className="bg-slate-100 p-1 rounded-full border border-[#E5E7EB] flex self-start sm:self-center">
-                <button
-                  onClick={() => setActiveFilter("semua")}
-                  className={`px-3.5 py-1.5 text-xs font-bold rounded-full transition-all cursor-pointer ${
-                    activeFilter === "semua"
-                      ? "bg-white text-[#1557D6] shadow-2xs"
-                      : "text-[#6B7280] hover:text-[#111827]"
-                  }`}
-                >
-                  Semua ({subjects.length})
-                </button>
-                <button
-                  onClick={() => setActiveFilter("sedang_dipelajari")}
-                  className={`px-3.5 py-1.5 text-xs font-bold rounded-full transition-all cursor-pointer ${
-                    activeFilter === "sedang_dipelajari"
-                      ? "bg-white text-[#1557D6] shadow-2xs"
-                      : "text-[#6B7280] hover:text-[#111827]"
-                  }`}
-                >
-                  Sedang Dipelajari
-                </button>
-                <button
-                  onClick={() => setActiveFilter("selesai")}
-                  className={`px-3.5 py-1.5 text-xs font-bold rounded-full transition-all cursor-pointer ${
-                    activeFilter === "selesai"
-                      ? "bg-white text-[#1557D6] shadow-2xs"
-                      : "text-[#6B7280] hover:text-[#111827]"
-                  }`}
-                >
-                  Selesai
-                </button>
-              </div>
-            </div>
+      {/* 5. TAB VIEW: QUICK QUIZZES */}
+      {activeTabFilter === "kuis_cepat" && (
+        <div className="space-y-4">
+          <div className="flex items-center justify-between">
+            <h2 className="text-sm sm:text-base font-black text-[#111827]">
+              ⚡ Kuis Kilat (5 Soal, 3 Menit)
+            </h2>
+            <span className="text-xs text-[#6B7280]">Uji kecepatan pemahaman</span>
           </div>
 
-          {/* 6 Kategori Pembelajaran Interaktif */}
-          <div className="bg-white p-6 rounded-3xl border border-[#E5E7EB] shadow-xs space-y-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#1557D6] bg-blue-50 px-2.5 py-1 rounded-full border border-blue-200">
-                  Kategori Pembelajaran Seru
-                </span>
-                <h2 className="text-base sm:text-lg font-black text-[#111827] mt-1">
-                  Pilih Modul Belajar & Kuis Interaktif 🎯
-                </h2>
-              </div>
-            </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            {CURRICULUM_QUICK_QUIZZES.map((q) => (
+              <div
+                key={q.id}
+                className="bg-white p-5 rounded-3xl border border-[#E5E7EB] hover:border-amber-300 transition-all shadow-2xs space-y-3"
+              >
+                <div className="flex items-center justify-between">
+                  <span className="p-2 rounded-xl bg-amber-50 text-amber-600 border border-amber-200">
+                    <Zap className="w-4 h-4" />
+                  </span>
+                  <span className="text-[11px] font-bold text-amber-700 bg-amber-50/70 px-2 py-0.5 rounded-full">
+                    +{q.xpReward} XP
+                  </span>
+                </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-              {useApp().categories.map((cat) => (
-                <div
-                  key={cat.id}
-                  onClick={() => useApp().setActiveCategory(cat)}
-                  className="p-3.5 rounded-2xl bg-slate-50/70 hover:bg-blue-50/40 border border-slate-200 hover:border-blue-300 transition-all cursor-pointer flex flex-col justify-between group"
+                <h3 className="text-sm font-bold text-[#111827]">
+                  {q.title}
+                </h3>
+
+                <div className="flex items-center gap-3 text-xs text-[#6B7280]">
+                  <span className="flex items-center gap-1">
+                    <Clock className="w-3.5 h-3.5 text-[#1557D6]" /> {q.durationMinutes} Menit
+                  </span>
+                  <span>•</span>
+                  <span>{q.totalQuestions} Soal Cepat</span>
+                </div>
+
+                <button
+                  onClick={() => handleOpenQuickQuiz(q.id)}
+                  className="w-full py-2.5 rounded-xl bg-[#1557D6] hover:bg-[#1244A8] text-white text-xs font-bold transition-all shadow-2xs cursor-pointer"
                 >
-                  <div className="text-3xl text-center my-2 group-hover:scale-110 transition-transform">
-                    {cat.icon}
+                  Mulai Kuis Kilat ⚡
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* 6. TAB VIEW: EXAM SIMULATIONS */}
+      {activeTabFilter === "simulasi_ujian" && (
+        <div className="space-y-4">
+          <div className="flex items-center justify-between">
+            <h2 className="text-sm sm:text-base font-black text-[#111827]">
+              📝 Simulasi Ujian Standar Kurikulum Merdeka
+            </h2>
+            <span className="text-xs text-[#6B7280]">Asesmen Sumatif & Ujian Sekolah</span>
+          </div>
+
+          <div className="space-y-3.5">
+            {CURRICULUM_EXAM_CONFIGS.map((exam) => (
+              <div
+                key={exam.id}
+                className="bg-white p-5 sm:p-6 rounded-3xl border border-[#E5E7EB] hover:border-blue-300 transition-all shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+              >
+                <div className="space-y-1.5 flex-1">
+                  <div className="flex items-center gap-2">
+                    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-blue-50 text-[#1557D6] border border-blue-200">
+                      {exam.subject_name}
+                    </span>
+                    <span className="text-xs font-bold text-[#6B7280]">
+                      {exam.difficulty}
+                    </span>
                   </div>
-                  <div>
-                    <h4 className="text-xs sm:text-sm font-bold text-[#111827] group-hover:text-[#1557D6] transition-colors truncate">
-                      {cat.name}
-                    </h4>
-                    <div className="flex items-center justify-between text-[10px] text-[#6B7280] mt-1 font-medium">
-                      <span>{cat.completedLevels}/{cat.totalLevels} Level</span>
-                      <span className="font-bold text-[#2563EB]">
-                        {Math.round((cat.completedLevels / cat.totalLevels) * 100)}%
-                      </span>
-                    </div>
-                    <div className="w-full bg-slate-200 h-1.5 rounded-full overflow-hidden mt-1.5">
-                      <div
-                        className="h-full rounded-full transition-all"
-                        style={{
-                          backgroundColor: cat.accentColor,
-                          width: `${(cat.completedLevels / cat.totalLevels) * 100}%`,
-                        }}
-                      />
-                    </div>
+                  <h3 className="text-sm sm:text-base font-bold text-[#111827]">
+                    {exam.title}
+                  </h3>
+                  <div className="flex items-center gap-3 text-xs text-[#6B7280]">
+                    <span className="flex items-center gap-1">
+                      <Clock className="w-3.5 h-3.5 text-[#1557D6]" /> {exam.durationMinutes} Menit
+                    </span>
+                    <span>•</span>
+                    <span>{exam.totalQuestions} Soal Campuran</span>
                   </div>
                 </div>
-              ))}
-            </div>
+
+                <button
+                  onClick={() => handleOpenExam(exam.id)}
+                  className="px-5 py-3 rounded-2xl bg-[#1557D6] hover:bg-[#1244A8] text-white text-xs sm:text-sm font-bold transition-all shadow-xs cursor-pointer shrink-0"
+                >
+                  Ikuti Simulasi Ujian ➔
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* 7. TAB VIEW: RECOMMENDATIONS */}
+      {activeTabFilter === "rekomendasi" && (
+        <div className="space-y-4">
+          <div className="flex items-center justify-between">
+            <h2 className="text-sm sm:text-base font-black text-[#111827]">
+              💡 Rekomendasi Belajar Berdasarkan Analisis Kemampuanmu
+            </h2>
+            <span className="text-xs text-[#6B7280]">Dipersonalisasi untukmu</span>
           </div>
 
-          {/* Subjects Grid (Identical 3D Visual Cards from reference template) */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="space-y-3.5">
+            {INITIAL_LEARNING_RECOMMENDATIONS.map((rec) => (
+              <div
+                key={rec.id}
+                className="bg-white p-5 sm:p-6 rounded-3xl border border-[#E5E7EB] hover:border-purple-300 transition-all shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+              >
+                <div className="space-y-1.5 flex-1">
+                  <div className="flex items-center gap-2">
+                    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-purple-50 text-purple-700 border border-purple-200">
+                      {rec.badgeText}
+                    </span>
+                    <span className="text-xs font-bold text-[#6B7280]">
+                      {rec.subjectName}
+                    </span>
+                  </div>
+                  <h3 className="text-sm sm:text-base font-bold text-[#111827]">
+                    {rec.chapterTitle}
+                  </h3>
+                  <p className="text-xs text-[#4B5563] leading-relaxed">
+                    {rec.reason}
+                  </p>
+                </div>
+
+                <button
+                  onClick={() => handleOpenLesson("les_smp_mat_3")}
+                  className="px-4 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold transition-all shadow-xs cursor-pointer shrink-0 flex items-center gap-1.5"
+                >
+                  <Sparkles className="w-3.5 h-3.5" />
+                  <span>{rec.actionText}</span>
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* 8. TAB VIEW: BOOKMARKED LESSONS */}
+      {activeTabFilter === "tersimpan" && (
+        <div className="space-y-4">
+          <div className="flex items-center justify-between">
+            <h2 className="text-sm sm:text-base font-black text-[#111827]">
+              🔖 Materi Tersimpan (Bookmark)
+            </h2>
+            <span className="text-xs text-[#6B7280]">
+              {bookmarkedLessons.length} Materi Disimpan
+            </span>
+          </div>
+
+          {bookmarkedLessons.length > 0 ? (
+            <div className="space-y-3">
+              {bookmarkedLessons.map((lessonId) => {
+                const lesson = CURRICULUM_LESSONS[lessonId] || CURRICULUM_LESSONS["les_smp_mat_1"];
+                return (
+                  <div
+                    key={lessonId}
+                    className="bg-white p-5 rounded-3xl border border-[#E5E7EB] hover:border-blue-300 transition-all shadow-2xs flex items-center justify-between gap-4"
+                  >
+                    <div className="space-y-1">
+                      <span className="text-[10px] font-extrabold uppercase text-[#1557D6]">
+                        {lesson.subject_id.includes("mat") ? "Matematika" : "IPA"}
+                      </span>
+                      <h3 className="text-sm font-bold text-[#111827]">
+                        {lesson.title}
+                      </h3>
+                      <p className="text-xs text-[#6B7280]">{lesson.subtitle}</p>
+                    </div>
+
+                    <div className="flex items-center gap-2 shrink-0">
+                      <button
+                        onClick={() => handleOpenLesson(lesson.id)}
+                        className="px-4 py-2 rounded-xl bg-[#1557D6] hover:bg-[#1244A8] text-white text-xs font-bold transition-colors cursor-pointer"
+                      >
+                        Buka Materi
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="p-8 text-center bg-white rounded-3xl border border-[#E5E7EB] text-xs text-[#6B7280]">
+              Belum ada materi yang disimpan. Klik ikon bookmark pada halaman materi untuk menyimpannya di sini.
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* 9. MAIN SUBJECT CARDS (When "Semua" is active) */}
+      {activeTabFilter === "semua" && (
+        <div className="space-y-4">
+          <div className="flex items-center justify-between">
+            <h2 className="text-sm sm:text-base font-black text-[#111827]">
+              Mata Pelajaran ({studentProfile.education_level.toUpperCase()} {studentProfile.grade})
+            </h2>
+            <span className="text-xs text-[#6B7280]">Kurikulum Merdeka</span>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {filteredSubjects.map((subj) => {
-              const theme = getSubjectTheme(subj.name);
+              const subjChaps = chapters[subj.id] || [];
+              const completedChaps = subjChaps.filter((c) => c.is_completed).length;
+
               return (
                 <div
                   key={subj.id}
-                  onClick={() => setActiveSubject(subj)}
-                  className={`rounded-3xl bg-white border border-[#E5E7EB] ${theme.border} hover:shadow-md transition-all cursor-pointer overflow-hidden flex flex-col justify-between group`}
+                  onClick={() => handleOpenSubjectDetail(subj)}
+                  className="bg-white p-5 sm:p-6 rounded-3xl border border-[#E5E7EB] hover:border-blue-300 transition-all shadow-2xs hover:shadow-xs cursor-pointer group space-y-4"
                 >
-                  <div className={`h-28 bg-gradient-to-b ${theme.bg} flex items-center justify-center p-2 group-hover:scale-105 transition-transform`}>
-                    {getSubjectIllustration(subj.name)}
-                  </div>
-                  <div className="p-4 pt-2">
-                    <h4 className="text-sm font-bold text-[#111827] group-hover:text-[#1557D6] transition-colors">
-                      {subj.name}
-                    </h4>
-                    <div className={`text-xs font-bold ${theme.text} mt-0.5`}>
-                      {subj.completed_percentage}%
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="space-y-1 flex-1">
+                      <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#1557D6] bg-blue-50 px-2 py-0.5 rounded-full border border-blue-200">
+                        {subjChaps.length} Bab Materi
+                      </span>
+                      <h3 className="text-base font-black text-[#111827] group-hover:text-[#1557D6] transition-colors pt-1">
+                        {subj.name}
+                      </h3>
+                      <p className="text-xs text-[#6B7280] line-clamp-2">
+                        {subj.description}
+                      </p>
                     </div>
-                    <div className="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden mt-2 mb-3">
+
+                    <div className="shrink-0 p-2 rounded-2xl bg-slate-50 border border-[#E5E7EB] group-hover:bg-blue-50 transition-colors">
+                      {renderSubjectIllustration(subj.icon_type)}
+                    </div>
+                  </div>
+
+                  {/* Progress Bar & Status */}
+                  <div className="space-y-1.5 pt-2 border-t border-[#F3F4F6]">
+                    <div className="flex items-center justify-between text-xs font-semibold text-[#6B7280]">
+                      <span>Progress Belajar</span>
+                      <span className="text-[#1557D6] font-bold">
+                        {subj.completed_percentage}%
+                      </span>
+                    </div>
+                    <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
                       <div
-                        className={`${theme.bar} h-full rounded-full transition-all`}
+                        className="bg-[#1557D6] h-full rounded-full transition-all duration-300"
                         style={{ width: `${subj.completed_percentage}%` }}
                       />
-                    </div>
-                    <div className="flex items-center justify-between text-[11px] text-[#6B7280] font-medium pt-2 border-t border-slate-100">
-                      <span>{subj.total_chapters} Bab</span>
-                      <span className="font-bold text-[#1557D6] group-hover:translate-x-0.5 transition-transform">
-                        Buka →
-                      </span>
                     </div>
                   </div>
                 </div>
@@ -455,4 +586,3 @@ export const LearningScreen: React.FC = () => {
     </div>
   );
 };
-

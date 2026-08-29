@@ -24,7 +24,7 @@ export const StudentSetupScreen: React.FC<StudentSetupScreenProps> = ({
 
   const [selectedLevel, setSelectedLevel] = useState<EducationLevel>("smp");
   const [selectedGrade, setSelectedGrade] = useState<string>("Kelas 8");
-  const [schoolName, setSchoolName] = useState<string>("SMP Negeri 1 Nusantara");
+  const [schoolName, setSchoolName] = useState<string>("");
   const [targetMinutes, setTargetMinutes] = useState<number>(60);
 
   // Active level config

@@ -47,6 +47,7 @@ export const StudentDashboard: React.FC = () => {
     claimDailyChallengeReward,
     badges,
     weeklyStreak,
+    resumeState,
     showToast,
   } = useApp();
 
@@ -59,14 +60,14 @@ export const StudentDashboard: React.FC = () => {
     grade: studentProfile.grade,
     name: "Matematika",
     icon_name: "Calculator",
-    description: "Pola Bilangan & Barisan",
+    description: "Materi Kurikulum Merdeka",
     total_chapters: 8,
     total_lessons: 32,
-    completed_percentage: 72,
+    completed_percentage: 0,
     color_badge: "bg-blue-50 text-blue-700 border-blue-200",
   };
 
-  const firstName = currentUser.full_name.split(" ")[0] || "Aisyah";
+  const firstName = (currentUser.full_name || "").split(" ")[0] || "Siswa";
 
   const handleResumeLearning = (subjectToLoad?: Subject) => {
     const target = subjectToLoad || subjects[0] || primarySubject;
@@ -157,10 +158,10 @@ export const StudentDashboard: React.FC = () => {
                   Lanjutkan Belajar
                 </span>
                 <h3 className="text-sm sm:text-base font-bold text-[#111827] group-hover:text-[#1557D6] transition-colors mt-1.5">
-                  {primarySubject.name}
+                  {resumeState.subjectName}: {resumeState.chapterTitle}
                 </h3>
                 <p className="text-xs text-[#6B7280]">
-                  {primarySubject.description}
+                  {resumeState.lessonTitle}
                 </p>
               </div>
               <div className="w-8 h-8 rounded-full bg-blue-50 text-[#1557D6] flex items-center justify-center group-hover:translate-x-0.5 transition-transform shrink-0 mt-0.5">
@@ -173,17 +174,17 @@ export const StudentDashboard: React.FC = () => {
               <div className="flex-1 bg-slate-200/80 h-2 rounded-full overflow-hidden">
                 <div
                   className="bg-gradient-to-r from-[#0EA5E9] to-[#2563EB] h-full rounded-full transition-all duration-700"
-                  style={{ width: `${primarySubject.completed_percentage}%` }}
+                  style={{ width: `${resumeState.progressPercentage}%` }}
                 />
               </div>
               <span className="text-xs font-bold text-[#1D4ED8] shrink-0">
-                {primarySubject.completed_percentage}%
+                {resumeState.progressPercentage}%
               </span>
             </div>
 
             <div className="text-[11px] text-[#6B7280] mt-2.5 font-medium flex items-center justify-between">
               <span>{studentProfile.today_questions_solved} aktivitas selesai</span>
-              <span className="text-[#1557D6] font-bold">Mulai Belajar ➔</span>
+              <span className="text-[#1557D6] font-bold">Lanjut Belajar ➔</span>
             </div>
           </div>
         </div>
@@ -409,9 +410,11 @@ export const StudentDashboard: React.FC = () => {
                     ) : (
                       <button
                         onClick={() => {
-                          const matchingCat = categories.find((c) =>
-                            c.name.toLowerCase().includes(challenge.category.toLowerCase())
-                          );
+                          const matchingCat = categories.find((c) => {
+                            const cName = (c.name || "").toLowerCase();
+                            const chalCat = (challenge.category || "").toLowerCase();
+                            return chalCat ? cName.includes(chalCat) : false;
+                          });
                           if (matchingCat) {
                             setActiveCategory(matchingCat);
                           } else {

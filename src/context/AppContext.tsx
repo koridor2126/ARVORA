@@ -16,6 +16,21 @@ import {
   DailyChallenge,
   InAppNotification,
   WeeklyStudyDay,
+  ResumeLearningState,
+  School,
+  EcosystemClass,
+  ClassStudent,
+  Assignment,
+  QuizExamItem,
+  SchoolAnnouncement,
+  ParentStudentLink,
+  TeacherLessonModule,
+  StaffTUAdminDoc,
+  SchoolStaffMember,
+  StudentSubmission,
+  UserVerificationItem,
+  PlatformRegisteredSchool,
+  PlatformAuditLog,
 } from "../types";
 import {
   INITIAL_USERS,
@@ -33,8 +48,51 @@ import {
   INITIAL_IN_APP_NOTIFICATIONS,
   INITIAL_WEEKLY_STREAK,
 } from "../data/mockData";
+import { INITIAL_RESUME_STATE } from "../data/curriculumData";
+import {
+  ECOSYSTEM_SCHOOL,
+  ECOSYSTEM_CLASSES,
+  ECOSYSTEM_STUDENTS,
+  ECOSYSTEM_ASSIGNMENTS,
+  ECOSYSTEM_QUIZZES_EXAMS,
+  ECOSYSTEM_ANNOUNCEMENTS,
+  ECOSYSTEM_PARENT_LINKS,
+  ECOSYSTEM_TEACHER_MODULES,
+  ECOSYSTEM_TU_DOCS,
+  ECOSYSTEM_STAFF_MEMBERS,
+  ECOSYSTEM_SUBMISSIONS,
+  ECOSYSTEM_VERIFICATIONS,
+  ECOSYSTEM_PLATFORM_SCHOOLS,
+  ECOSYSTEM_AUDIT_LOGS,
+} from "../data/ecosystemData";
 
 export type ScreenState = "splash" | "onboarding" | "auth" | "setup_student" | "main";
+
+const STORAGE_KEYS = {
+  USER: "arvora_prod_user",
+  ROLE: "arvora_prod_role",
+  LOGGED_IN: "arvora_prod_logged_in",
+  ONBOARDING: "arvora_prod_onboarding",
+  STUDENT_PROFILE: "arvora_prod_student_profile",
+  CLASSES: "arvora_prod_classes",
+  STUDENTS: "arvora_prod_students",
+  ASSIGNMENTS: "arvora_prod_assignments",
+  QUIZZES: "arvora_prod_quizzes",
+  ANNOUNCEMENTS: "arvora_prod_announcements",
+  PARENT_LINKS: "arvora_prod_parent_links",
+  TEACHER_MODULES: "arvora_prod_teacher_modules",
+  TU_DOCS: "arvora_prod_tu_docs",
+  STAFF_MEMBERS: "arvora_prod_staff_members",
+  SUBMISSIONS: "arvora_prod_submissions",
+  VERIFICATIONS: "arvora_prod_verifications",
+  PLATFORM_SCHOOLS: "arvora_prod_platform_schools",
+  AUDIT_LOGS: "arvora_prod_audit_logs",
+  SCHOOL_INFO: "arvora_prod_school_info",
+  NOTIFICATIONS: "arvora_prod_notifications",
+  BADGES: "arvora_prod_badges",
+  BOOKMARKS: "arvora_prod_bookmarks",
+  RESUME: "arvora_prod_resume",
+};
 
 interface AppContextType {
   // Auth & Screen State
@@ -59,7 +117,54 @@ interface AppContextType {
   teacherProfile: TeacherProfile;
   parentProfile: ParentProfile;
 
-  // Tahap 2: Learning Categories & Levels
+  // Digital Education Ecosystem State
+  school: School;
+  updateSchoolInfo: (updates: Partial<School>) => void;
+  classes: EcosystemClass[];
+  students: ClassStudent[];
+  assignments: Assignment[];
+  quizzesExams: QuizExamItem[];
+  announcements: SchoolAnnouncement[];
+  parentLinks: ParentStudentLink[];
+  teacherModules: TeacherLessonModule[];
+  tuDocs: StaffTUAdminDoc[];
+  staffMembers: SchoolStaffMember[];
+  submissions: StudentSubmission[];
+  verifications: UserVerificationItem[];
+  platformSchools: PlatformRegisteredSchool[];
+  auditLogs: PlatformAuditLog[];
+  activeStudentDetail: ClassStudent | null;
+  setActiveStudentDetail: (s: ClassStudent | null) => void;
+  selectedChildId: string;
+  setSelectedChildId: (id: string) => void;
+  pairChildWithCode: (pairingCode: string) => { success: boolean; message: string; childName?: string };
+  createAnnouncement: (ann: Omit<SchoolAnnouncement, "id" | "created_at" | "updated_at">) => void;
+  deleteAnnouncement: (id: string) => void;
+  createAssignment: (asg: Omit<Assignment, "id" | "created_at" | "updated_at">) => void;
+  deleteAssignment: (id: string) => void;
+  createQuizExam: (item: Omit<QuizExamItem, "id" | "created_at" | "updated_at">) => void;
+  deleteQuizExam: (id: string) => void;
+  createTeacherModule: (mod: Omit<TeacherLessonModule, "id" | "created_at" | "updated_at">) => void;
+  deleteTeacherModule: (id: string) => void;
+  gradeSubmission: (submissionId: string, score: number, feedback?: string) => void;
+  createTUDoc: (doc: Omit<StaffTUAdminDoc, "id" | "created_at" | "updated_at" | "doc_number">) => void;
+  updateDocStatus: (docId: string, status: StaffTUAdminDoc["status"]) => void;
+  deleteTUDoc: (docId: string) => void;
+  addStudentToClass: (student: Omit<ClassStudent, "id" | "created_at" | "updated_at">) => void;
+  updateStudentInClass: (id: string, updates: Partial<ClassStudent>) => void;
+  deleteStudent: (id: string) => void;
+  addClass: (cls: Omit<EcosystemClass, "id" | "created_at" | "updated_at">) => void;
+  deleteClass: (id: string) => void;
+  addStaffMember: (staff: Omit<SchoolStaffMember, "id" | "created_at" | "updated_at">) => void;
+  updateStaffMember: (id: string, updates: Partial<SchoolStaffMember>) => void;
+  deleteStaffMember: (id: string) => void;
+  verifyUser: (id: string, status: "Disetujui" | "Ditolak", notes?: string) => void;
+  addPlatformSchool: (sch: Omit<PlatformRegisteredSchool, "id" | "joined_at">) => void;
+  updatePlatformSchool: (id: string, updates: Partial<PlatformRegisteredSchool>) => void;
+  deletePlatformSchool: (id: string) => void;
+  addAuditLog: (log: Omit<PlatformAuditLog, "id" | "timestamp">) => void;
+
+  // Learning Categories & Levels
   categories: LearningCategory[];
   activeCategory: LearningCategory | null;
   setActiveCategory: (cat: LearningCategory | null) => void;
@@ -67,19 +172,20 @@ interface AppContextType {
   activeLevel: LessonLevel | null;
   setActiveLevel: (lvl: LessonLevel | null) => void;
 
-  // Tahap 2: Interactive Quiz Engine
+
+  // Interactive Quiz Engine
   isQuizModalOpen: boolean;
   setIsQuizModalOpen: (open: boolean) => void;
   quizLevel: LessonLevel | null;
   startQuizForLevel: (lvl: LessonLevel) => void;
   completeLessonLevel: (lvl: LessonLevel, earnedXP: number) => void;
 
-  // Tahap 2: Daily Challenges
+  // Daily Challenges
   dailyChallenges: DailyChallenge[];
   completeDailyChallenge: (id: string) => void;
   claimDailyChallengeReward: (id: string) => void;
 
-  // Tahap 2: In-App Notifications
+  // In-App Notifications
   inAppNotifications: InAppNotification[];
   unreadNotificationsCount: number;
   markNotificationAsRead: (id: string) => void;
@@ -87,13 +193,23 @@ interface AppContextType {
   isNotificationModalOpen: boolean;
   setIsNotificationModalOpen: (open: boolean) => void;
 
-  // Tahap 2: Level Up Celebration
+  // Level Up Celebration
   isLevelUpModalOpen: boolean;
   setIsLevelUpModalOpen: (open: boolean) => void;
   newLevelAchieved: number;
 
-  // Tahap 2: Weekly Streak Tracker
+  // Weekly Streak Tracker
   weeklyStreak: WeeklyStudyDay[];
+
+  // Core Learning States
+  resumeState: ResumeLearningState;
+  updateResumeState: (updates: Partial<ResumeLearningState>) => void;
+  bookmarkedLessons: string[];
+  toggleBookmarkLesson: (lessonId: string) => void;
+  activeMentorQuery: { subject?: string; topic?: string; query?: string } | null;
+  setActiveMentorQuery: (q: { subject?: string; topic?: string; query?: string } | null) => void;
+  activeMaterialId: string | null;
+  setActiveMaterialId: (id: string | null) => void;
 
   // Filtered Content based on Education Level & Grade
   subjects: Subject[];
@@ -133,44 +249,602 @@ export const AppContextProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   const [currentScreen, setCurrentScreen] = useState<ScreenState>("splash");
   
   // User state
-  const [currentUser, setCurrentUser] = useState<User>(INITIAL_USERS.siswa_smp);
-  const [isLoggedIn, setIsLoggedIn] = useState<boolean>(true);
-  const [hasCompletedOnboarding, setHasCompletedOnboarding] = useState<boolean>(true);
+  const [currentUser, setCurrentUser] = useState<User>(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEYS.USER);
+      if (saved) return JSON.parse(saved);
+    } catch (e) {}
+    return INITIAL_USERS.default_user;
+  });
+
+  const [isLoggedIn, setIsLoggedIn] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem(STORAGE_KEYS.LOGGED_IN) === "true";
+    } catch (e) {}
+    return false;
+  });
+
+  const [hasCompletedOnboarding, setHasCompletedOnboarding] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem(STORAGE_KEYS.ONBOARDING) === "true";
+    } catch (e) {}
+    return false;
+  });
 
   // Active Student Profile
-  const [studentProfile, setStudentProfile] = useState<StudentProfile>(INITIAL_STUDENT_PROFILES.smp);
+  const [studentProfile, setStudentProfile] = useState<StudentProfile>(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEYS.STUDENT_PROFILE);
+      if (saved) return JSON.parse(saved);
+    } catch (e) {}
+    return INITIAL_STUDENT_PROFILES.smp;
+  });
+
   const [teacherProfile] = useState<TeacherProfile>(INITIAL_TEACHER_PROFILE);
   const [parentProfile] = useState<ParentProfile>(INITIAL_PARENT_PROFILE);
 
-  // Tahap 2: Learning Categories & Levels
+  // Digital Education Ecosystem State
+  const [school, setSchool] = useState<School>(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEYS.SCHOOL_INFO);
+      if (saved) return JSON.parse(saved);
+    } catch (e) {}
+    return ECOSYSTEM_SCHOOL;
+  });
+
+  const [classes, setClasses] = useState<EcosystemClass[]>(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEYS.CLASSES);
+      if (saved) return JSON.parse(saved);
+    } catch (e) {}
+    return ECOSYSTEM_CLASSES;
+  });
+
+  const [students, setStudents] = useState<ClassStudent[]>(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEYS.STUDENTS);
+      if (saved) return JSON.parse(saved);
+    } catch (e) {}
+    return ECOSYSTEM_STUDENTS;
+  });
+
+  const [assignments, setAssignments] = useState<Assignment[]>(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEYS.ASSIGNMENTS);
+      if (saved) return JSON.parse(saved);
+    } catch (e) {}
+    return ECOSYSTEM_ASSIGNMENTS;
+  });
+
+  const [quizzesExams, setQuizzesExams] = useState<QuizExamItem[]>(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEYS.QUIZZES);
+      if (saved) return JSON.parse(saved);
+    } catch (e) {}
+    return ECOSYSTEM_QUIZZES_EXAMS;
+  });
+
+  const [announcements, setAnnouncements] = useState<SchoolAnnouncement[]>(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEYS.ANNOUNCEMENTS);
+      if (saved) return JSON.parse(saved);
+    } catch (e) {}
+    return ECOSYSTEM_ANNOUNCEMENTS;
+  });
+
+  const [parentLinks, setParentLinks] = useState<ParentStudentLink[]>(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEYS.PARENT_LINKS);
+      if (saved) return JSON.parse(saved);
+    } catch (e) {}
+    return ECOSYSTEM_PARENT_LINKS;
+  });
+
+  const [teacherModules, setTeacherModules] = useState<TeacherLessonModule[]>(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEYS.TEACHER_MODULES);
+      if (saved) return JSON.parse(saved);
+    } catch (e) {}
+    return ECOSYSTEM_TEACHER_MODULES;
+  });
+
+  const [tuDocs, setTuDocs] = useState<StaffTUAdminDoc[]>(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEYS.TU_DOCS);
+      if (saved) return JSON.parse(saved);
+    } catch (e) {}
+    return ECOSYSTEM_TU_DOCS;
+  });
+
+  const [staffMembers, setStaffMembers] = useState<SchoolStaffMember[]>(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEYS.STAFF_MEMBERS);
+      if (saved) return JSON.parse(saved);
+    } catch (e) {}
+    return ECOSYSTEM_STAFF_MEMBERS;
+  });
+
+  const [submissions, setSubmissions] = useState<StudentSubmission[]>(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEYS.SUBMISSIONS);
+      if (saved) return JSON.parse(saved);
+    } catch (e) {}
+    return ECOSYSTEM_SUBMISSIONS;
+  });
+
+  const [verifications, setVerifications] = useState<UserVerificationItem[]>(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEYS.VERIFICATIONS);
+      if (saved) return JSON.parse(saved);
+    } catch (e) {}
+    return ECOSYSTEM_VERIFICATIONS;
+  });
+
+  const [platformSchools, setPlatformSchools] = useState<PlatformRegisteredSchool[]>(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEYS.PLATFORM_SCHOOLS);
+      if (saved) return JSON.parse(saved);
+    } catch (e) {}
+    return ECOSYSTEM_PLATFORM_SCHOOLS;
+  });
+
+  const [auditLogs, setAuditLogs] = useState<PlatformAuditLog[]>(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEYS.AUDIT_LOGS);
+      if (saved) return JSON.parse(saved);
+    } catch (e) {}
+    return ECOSYSTEM_AUDIT_LOGS;
+  });
+
+  const [activeStudentDetail, setActiveStudentDetail] = useState<ClassStudent | null>(null);
+  const [selectedChildId, setSelectedChildId] = useState<string>("");
+
+  // Persistence Effects
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEYS.USER, JSON.stringify(currentUser));
+      localStorage.setItem(STORAGE_KEYS.LOGGED_IN, String(isLoggedIn));
+      localStorage.setItem(STORAGE_KEYS.ONBOARDING, String(hasCompletedOnboarding));
+    } catch (e) {}
+  }, [currentUser, isLoggedIn, hasCompletedOnboarding]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEYS.STUDENT_PROFILE, JSON.stringify(studentProfile));
+    } catch (e) {}
+  }, [studentProfile]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEYS.SCHOOL_INFO, JSON.stringify(school));
+      localStorage.setItem(STORAGE_KEYS.CLASSES, JSON.stringify(classes));
+      localStorage.setItem(STORAGE_KEYS.STUDENTS, JSON.stringify(students));
+      localStorage.setItem(STORAGE_KEYS.ASSIGNMENTS, JSON.stringify(assignments));
+      localStorage.setItem(STORAGE_KEYS.QUIZZES, JSON.stringify(quizzesExams));
+      localStorage.setItem(STORAGE_KEYS.ANNOUNCEMENTS, JSON.stringify(announcements));
+      localStorage.setItem(STORAGE_KEYS.PARENT_LINKS, JSON.stringify(parentLinks));
+      localStorage.setItem(STORAGE_KEYS.TEACHER_MODULES, JSON.stringify(teacherModules));
+      localStorage.setItem(STORAGE_KEYS.TU_DOCS, JSON.stringify(tuDocs));
+      localStorage.setItem(STORAGE_KEYS.STAFF_MEMBERS, JSON.stringify(staffMembers));
+      localStorage.setItem(STORAGE_KEYS.SUBMISSIONS, JSON.stringify(submissions));
+      localStorage.setItem(STORAGE_KEYS.VERIFICATIONS, JSON.stringify(verifications));
+      localStorage.setItem(STORAGE_KEYS.PLATFORM_SCHOOLS, JSON.stringify(platformSchools));
+      localStorage.setItem(STORAGE_KEYS.AUDIT_LOGS, JSON.stringify(auditLogs));
+    } catch (e) {}
+  }, [school, classes, students, assignments, quizzesExams, announcements, parentLinks, teacherModules, tuDocs, staffMembers, submissions, verifications, platformSchools, auditLogs]);
+
+
+  // Ecosystem Methods
+  const pairChildWithCode = (pairingCode: string) => {
+    const trimmedCode = pairingCode.trim().toUpperCase();
+    const matchedStudent = students.find((s) => s.pairing_code?.toUpperCase() === trimmedCode);
+
+    if (!matchedStudent) {
+      return {
+        success: false,
+        message: "Kode anak tidak ditemukan. Pastikan kode sesuai (contoh: ARV-8A-XXXX)",
+      };
+    }
+
+    // Check if already linked
+    const existingLink = parentLinks.find((l) => l.student_id === matchedStudent.student_id);
+    if (existingLink) {
+      setSelectedChildId(matchedStudent.student_id);
+      return {
+        success: true,
+        message: `Akun ${matchedStudent.full_name} sudah terhubung dengan Anda.`,
+        childName: matchedStudent.full_name,
+      };
+    }
+
+    // Create new link
+    const newLink: ParentStudentLink = {
+      id: `lnk_${Date.now()}`,
+      parent_id: currentUser.id,
+      student_id: matchedStudent.student_id,
+      student_name: matchedStudent.full_name,
+      student_nisn: matchedStudent.nisn,
+      student_grade: `${matchedStudent.class_name}`,
+      school_name: school.name,
+      pairing_code: matchedStudent.pairing_code,
+      status: "linked",
+      linked_at: new Date().toISOString(),
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    };
+
+    setParentLinks((prev) => [newLink, ...prev]);
+    setStudents((prev) =>
+      prev.map((s) =>
+        s.id === matchedStudent.id
+          ? { ...s, parent_linked: true, parent_name: currentUser.full_name }
+          : s
+      )
+    );
+    setSelectedChildId(matchedStudent.student_id);
+
+    // Add In-App notification
+    setInAppNotifications((prev) => [
+      {
+        id: `notif_pair_${Date.now()}`,
+        title: "👨‍👩‍👧 Akun Orang Tua Terhubung",
+        message: `Akun orang tua ${currentUser.full_name} berhasil terhubung dengan akun ${matchedStudent.full_name}.`,
+        type: "reminder",
+        read: false,
+        timestamp: "Baru saja",
+        icon: "👨‍👩‍👧",
+      },
+      ...prev,
+    ]);
+
+    return {
+      success: true,
+      message: `Selamat! Akun berhasil terhubung dengan ananda ${matchedStudent.full_name} (${matchedStudent.class_name}).`,
+      childName: matchedStudent.full_name,
+    };
+  };
+
+  const createAnnouncement = (ann: Omit<SchoolAnnouncement, "id" | "created_at" | "updated_at">) => {
+    const newAnn: SchoolAnnouncement = {
+      ...ann,
+      id: `ann_${Date.now()}`,
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    };
+    setAnnouncements((prev) => [newAnn, ...prev]);
+
+    setInAppNotifications((prev) => [
+      {
+        id: `notif_ann_${Date.now()}`,
+        title: `📢 Pengumuman Baru: ${ann.title}`,
+        message: ann.content.slice(0, 100) + "...",
+        type: "reminder",
+        read: false,
+        timestamp: "Baru saja",
+        icon: "📢",
+      },
+      ...prev,
+    ]);
+
+    showToast("Pengumuman sekolah berhasil diterbitkan & disiarkan!");
+  };
+
+  const deleteAnnouncement = (id: string) => {
+    setAnnouncements((prev) => prev.filter((a) => a.id !== id));
+    showToast("Pengumuman berhasil dihapus.");
+  };
+
+  const createAssignment = (asg: Omit<Assignment, "id" | "created_at" | "updated_at">) => {
+    const newAsg: Assignment = {
+      ...asg,
+      id: `asg_${Date.now()}`,
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    };
+    setAssignments((prev) => [newAsg, ...prev]);
+    showToast(`Tugas baru "${asg.title}" berhasil dibuat untuk ${asg.class_name}!`);
+  };
+
+  const deleteAssignment = (id: string) => {
+    setAssignments((prev) => prev.filter((a) => a.id !== id));
+    showToast("Tugas berhasil dihapus.");
+  };
+
+  const createQuizExam = (item: Omit<QuizExamItem, "id" | "created_at" | "updated_at">) => {
+    const newItem: QuizExamItem = {
+      ...item,
+      id: `qze_${Date.now()}`,
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    };
+    setQuizzesExams((prev) => [newItem, ...prev]);
+    showToast(`${item.type === "kuis" ? "Kuis" : "Ujian"} "${item.title}" berhasil dijadwalkan!`);
+  };
+
+  const deleteQuizExam = (id: string) => {
+    setQuizzesExams((prev) => prev.filter((q) => q.id !== id));
+    showToast("Kuis/Ujian berhasil dihapus.");
+  };
+
+  const createTeacherModule = (mod: Omit<TeacherLessonModule, "id" | "created_at" | "updated_at">) => {
+    const newMod: TeacherLessonModule = {
+      ...mod,
+      id: `mod_${Date.now()}`,
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    };
+    setTeacherModules((prev) => [newMod, ...prev]);
+    showToast(`Modul Ajar "${mod.title}" berhasil disimpan!`);
+  };
+
+  const deleteTeacherModule = (id: string) => {
+    setTeacherModules((prev) => prev.filter((m) => m.id !== id));
+    showToast("Modul materi berhasil dihapus.");
+  };
+
+  const gradeSubmission = (submissionId: string, score: number, feedback?: string) => {
+    setSubmissions((prev) =>
+      prev.map((sub) =>
+        sub.id === submissionId
+          ? {
+              ...sub,
+              score,
+              feedback: feedback || "Tugas telah dinilai dengan baik.",
+              status: "Sudah Dinilai",
+              graded_at: new Date().toISOString(),
+            }
+          : sub
+      )
+    );
+    showToast(`Nilai (${score}) berhasil diberikan & disimpan ke buku nilai.`);
+  };
+
+  const createTUDoc = (doc: Omit<StaffTUAdminDoc, "id" | "created_at" | "updated_at" | "doc_number">) => {
+    const runningNum = String(tuDocs.length + 1).padStart(3, "0");
+    const currentYear = new Date().getFullYear();
+    const docNumber = `421/${runningNum}/TU-ARV/ADM/${currentYear}`;
+    const newDoc: StaffTUAdminDoc = {
+      ...doc,
+      id: `doc_${Date.now()}`,
+      doc_number: docNumber,
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    };
+    setTuDocs((prev) => [newDoc, ...prev]);
+    showToast(`Surat resmi no ${docNumber} berhasil dibuat!`);
+  };
+
+  const updateDocStatus = (docId: string, status: StaffTUAdminDoc["status"]) => {
+    setTuDocs((prev) =>
+      prev.map((d) =>
+        d.id === docId
+          ? {
+              ...d,
+              status,
+              completion_date: status === "Selesai Ditandatangani" ? "Hari ini" : d.completion_date,
+              updated_at: new Date().toISOString(),
+            }
+          : d
+      )
+    );
+    showToast(`Status surat diperbarui ke: ${status}`);
+  };
+
+  const deleteTUDoc = (docId: string) => {
+    setTuDocs((prev) => prev.filter((d) => d.id !== docId));
+    showToast("Dokumen administrasi berhasil dihapus.");
+  };
+
+  const addStudentToClass = (student: Omit<ClassStudent, "id" | "created_at" | "updated_at">) => {
+    const newStudent: ClassStudent = {
+      ...student,
+      id: `std_${Date.now()}`,
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    };
+    setStudents((prev) => [...prev, newStudent]);
+    showToast(`Data siswa ${student.full_name} berhasil ditambahkan ke ${student.class_name}!`);
+  };
+
+  const updateStudentInClass = (id: string, updates: Partial<ClassStudent>) => {
+    setStudents((prev) =>
+      prev.map((s) => (s.id === id ? { ...s, ...updates, updated_at: new Date().toISOString() } : s))
+    );
+    if (activeStudentDetail && activeStudentDetail.id === id) {
+      setActiveStudentDetail((prev) => (prev ? { ...prev, ...updates } : null));
+    }
+    showToast("Data siswa berhasil diperbarui.");
+  };
+
+  const deleteStudent = (id: string) => {
+    setStudents((prev) => prev.filter((s) => s.id !== id));
+    if (activeStudentDetail && activeStudentDetail.id === id) {
+      setActiveStudentDetail(null);
+    }
+    showToast("Data siswa berhasil dihapus.");
+  };
+
+  const addClass = (cls: Omit<EcosystemClass, "id" | "created_at" | "updated_at">) => {
+    const newClass: EcosystemClass = {
+      ...cls,
+      id: `cls_${Date.now()}`,
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    };
+    setClasses((prev) => [...prev, newClass]);
+    showToast(`Rombel ${cls.name} berhasil ditambahkan ke sistem!`);
+  };
+
+  const deleteClass = (id: string) => {
+    setClasses((prev) => prev.filter((c) => c.id !== id));
+    showToast("Rombel/Kelas berhasil dihapus.");
+  };
+
+  const addStaffMember = (staff: Omit<SchoolStaffMember, "id" | "created_at" | "updated_at">) => {
+    const newStaff: SchoolStaffMember = {
+      ...staff,
+      id: `stf_${Date.now()}`,
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    };
+    setStaffMembers((prev) => [...prev, newStaff]);
+    showToast(`Staf/Pendidik ${staff.full_name} berhasil didaftarkan!`);
+  };
+
+  const updateStaffMember = (id: string, updates: Partial<SchoolStaffMember>) => {
+    setStaffMembers((prev) =>
+      prev.map((st) => (st.id === id ? { ...st, ...updates, updated_at: new Date().toISOString() } : st))
+    );
+    showToast("Data staf/pendidik berhasil diperbarui.");
+  };
+
+  const deleteStaffMember = (id: string) => {
+    setStaffMembers((prev) => prev.filter((st) => st.id !== id));
+    showToast("Data staf/pendidik berhasil dihapus.");
+  };
+
+  const updateSchoolInfo = (updates: Partial<School>) => {
+    setSchool((prev) => {
+      const updated = { ...prev, ...updates };
+      try {
+        localStorage.setItem(STORAGE_KEYS.SCHOOL_INFO, JSON.stringify(updated));
+      } catch (e) {}
+      return updated;
+    });
+    showToast("Informasi profil sekolah berhasil diperbarui!");
+  };
+
+  const verifyUser = (id: string, status: "Disetujui" | "Ditolak", notes?: string) => {
+    setVerifications((prev) =>
+      prev.map((v) =>
+        v.id === id
+          ? {
+              ...v,
+              status,
+              notes: notes || v.notes,
+              verified_at: new Date().toISOString(),
+            }
+          : v
+      )
+    );
+    showToast(`Pengguna berhasil ${status === "Disetujui" ? "diverifikasi & diaktifkan" : "ditolak"}.`);
+  };
+
+  const addPlatformSchool = (sch: Omit<PlatformRegisteredSchool, "id" | "joined_at">) => {
+    const newSchool: PlatformRegisteredSchool = {
+      ...sch,
+      id: `psch_${Date.now()}`,
+      joined_at: new Date().toISOString(),
+    };
+    setPlatformSchools((prev) => [...prev, newSchool]);
+    showToast(`Sekolah ${sch.name} berhasil didaftarkan ke platform ARVORA!`);
+  };
+
+  const updatePlatformSchool = (id: string, updates: Partial<PlatformRegisteredSchool>) => {
+    setPlatformSchools((prev) =>
+      prev.map((sch) => (sch.id === id ? { ...sch, ...updates } : sch))
+    );
+    showToast("Data sekolah platform berhasil diperbarui.");
+  };
+
+  const deletePlatformSchool = (id: string) => {
+    setPlatformSchools((prev) => prev.filter((sch) => sch.id !== id));
+    showToast("Sekolah platform berhasil dihapus.");
+  };
+
+  const addAuditLog = (log: Omit<PlatformAuditLog, "id" | "timestamp">) => {
+    const newLog: PlatformAuditLog = {
+      ...log,
+      id: `log_${Date.now()}`,
+      timestamp: new Date().toISOString(),
+    };
+    setAuditLogs((prev) => [newLog, ...prev.slice(0, 49)]);
+  };
+
+  // Learning Categories & Levels
   const [categories, setCategories] = useState<LearningCategory[]>(INITIAL_LEARNING_CATEGORIES);
   const [activeCategory, setActiveCategory] = useState<LearningCategory | null>(null);
   const [lessonLevels, setLessonLevels] = useState<Record<string, LessonLevel[]>>(INITIAL_LESSON_LEVELS);
   const [activeLevel, setActiveLevel] = useState<LessonLevel | null>(null);
 
-  // Tahap 2: Interactive Quiz
+  // Interactive Quiz
   const [isQuizModalOpen, setIsQuizModalOpen] = useState<boolean>(false);
   const [quizLevel, setQuizLevel] = useState<LessonLevel | null>(null);
 
-  // Tahap 2: Daily Challenges
+  // Daily Challenges
   const [dailyChallenges, setDailyChallenges] = useState<DailyChallenge[]>(INITIAL_DAILY_CHALLENGES);
 
-  // Tahap 2: In-App Notifications
-  const [inAppNotifications, setInAppNotifications] = useState<InAppNotification[]>(INITIAL_IN_APP_NOTIFICATIONS);
+  // In-App Notifications
+  const [inAppNotifications, setInAppNotifications] = useState<InAppNotification[]>(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEYS.NOTIFICATIONS);
+      if (saved) return JSON.parse(saved);
+    } catch (e) {}
+    return INITIAL_IN_APP_NOTIFICATIONS;
+  });
+
   const [isNotificationModalOpen, setIsNotificationModalOpen] = useState<boolean>(false);
 
-  // Tahap 2: Level Up Celebration
+  // Level Up Celebration
   const [isLevelUpModalOpen, setIsLevelUpModalOpen] = useState<boolean>(false);
-  const [newLevelAchieved, setNewLevelAchieved] = useState<number>(5);
+  const [newLevelAchieved, setNewLevelAchieved] = useState<number>(1);
 
-  // Tahap 2: Weekly Streak Tracker
+  // Weekly Streak Tracker
   const [weeklyStreak, setWeeklyStreak] = useState<WeeklyStudyDay[]>(INITIAL_WEEKLY_STREAK);
 
-  // Legacy/Original Content state
+  // Core Learning States
+  const [resumeState, setResumeState] = useState<ResumeLearningState>(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEYS.RESUME);
+      if (saved) return JSON.parse(saved);
+    } catch (e) {}
+    return INITIAL_RESUME_STATE;
+  });
+
+  const [bookmarkedLessons, setBookmarkedLessons] = useState<string[]>(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEYS.BOOKMARKS);
+      if (saved) return JSON.parse(saved);
+    } catch (e) {}
+    return [];
+  });
+
+  const [activeMentorQuery, setActiveMentorQuery] = useState<{ subject?: string; topic?: string; query?: string } | null>(null);
+  const [activeMaterialId, setActiveMaterialId] = useState<string | null>(null);
+
+  const updateResumeState = (updates: Partial<ResumeLearningState>) => {
+    setResumeState((prev) => {
+      const next = { ...prev, ...updates };
+      try {
+        localStorage.setItem(STORAGE_KEYS.RESUME, JSON.stringify(next));
+      } catch (e) {}
+      return next;
+    });
+  };
+
+  const toggleBookmarkLesson = (lessonId: string) => {
+    setBookmarkedLessons((prev) => {
+      const isBookmarked = prev.includes(lessonId);
+      const next = isBookmarked ? prev.filter((id) => id !== lessonId) : [...prev, lessonId];
+      try {
+        localStorage.setItem(STORAGE_KEYS.BOOKMARKS, JSON.stringify(next));
+      } catch (e) {}
+      showToast(isBookmarked ? "Materi dihapus dari bookmark." : "🔖 Materi disimpan ke bookmark!");
+      return next;
+    });
+  };
+
+  // Content state
   const [activeSubject, setActiveSubject] = useState<Subject | null>(null);
   const [chapters, setChapters] = useState<Record<string, Chapter[]>>(INITIAL_CHAPTERS);
   const [questions] = useState<QuestionItem[]>(INITIAL_QUESTIONS);
-  const [badges, setBadges] = useState<AchievementBadge[]>(INITIAL_BADGES);
+  const [badges, setBadges] = useState<AchievementBadge[]>(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEYS.BADGES);
+      if (saved) return JSON.parse(saved);
+    } catch (e) {}
+    return INITIAL_BADGES;
+  });
 
   // Subscription state
   const [subscription] = useState<Subscription>(INITIAL_SUBSCRIPTION);
@@ -204,16 +878,25 @@ export const AppContextProvider: React.FC<{ children: React.ReactNode }> = ({ ch
 
   const logout = () => {
     setIsLoggedIn(false);
+    setCurrentUser(INITIAL_USERS.default_user);
+    try {
+      localStorage.removeItem(STORAGE_KEYS.LOGGED_IN);
+      localStorage.removeItem(STORAGE_KEYS.USER);
+    } catch (e) {}
     setCurrentScreen("auth");
     showToast("Anda telah keluar dari akun ARVORA.");
   };
 
   const unlockBadge = (badgeId: string) => {
-    setBadges((prev) =>
-      prev.map((b) =>
+    setBadges((prev) => {
+      const next = prev.map((b) =>
         b.id === badgeId ? { ...b, is_unlocked: true, unlocked_at: new Date().toISOString() } : b
-      )
-    );
+      );
+      try {
+        localStorage.setItem(STORAGE_KEYS.BADGES, JSON.stringify(next));
+      } catch (e) {}
+      return next;
+    });
   };
 
   const addXP = (amount: number) => {
@@ -224,12 +907,12 @@ export const AppContextProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       if (calculatedLevel > prev.level) {
         setNewLevelAchieved(calculatedLevel);
         setIsLevelUpModalOpen(true);
-        // Add notification for level up
+        const displayName = currentUser.full_name ? currentUser.full_name.split(" ")[0] : "Juara";
         setInAppNotifications((notifs) => [
           {
             id: `notif_lvl_${Date.now()}`,
             title: "🎉 Kamu naik Level!",
-            message: `Hebat Aisyah! Kamu sekarang mencapai Level ${calculatedLevel}!`,
+            message: `Hebat ${displayName}! Kamu sekarang mencapai Level ${calculatedLevel}!`,
             type: "level_up",
             read: false,
             timestamp: "Baru saja",
@@ -260,7 +943,6 @@ export const AppContextProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         if (l.id === lvl.id) {
           return { ...l, isCompleted: true };
         }
-        // Unlock next sequential level
         if (l.levelNumber === lvl.levelNumber + 1) {
           return { ...l, isLocked: false };
         }
@@ -351,26 +1033,20 @@ export const AppContextProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   };
 
   const setRole = (newRole: UserRole) => {
-    let targetUser: User;
-    if (newRole === "siswa") {
-      targetUser = INITIAL_USERS.siswa_smp;
-    } else if (newRole === "guru") {
-      targetUser = INITIAL_USERS.guru;
-    } else if (newRole === "orang_tua") {
-      targetUser = INITIAL_USERS.orang_tua;
-    } else if (newRole === "kepala_sekolah") {
-      targetUser = INITIAL_USERS.kepala_sekolah;
-    } else if (newRole === "staf_tu") {
-      targetUser = INITIAL_USERS.staf_tu;
-    } else if (newRole === "admin_sekolah") {
-      targetUser = INITIAL_USERS.admin_sekolah;
-    } else {
-      targetUser = INITIAL_USERS.super_admin;
-    }
-    setCurrentUser(targetUser);
+    setCurrentUser((prev) => {
+      const updated: User = {
+        ...prev,
+        role: newRole,
+        updated_at: new Date().toISOString(),
+      };
+      try {
+        localStorage.setItem(STORAGE_KEYS.USER, JSON.stringify(updated));
+      } catch (e) {}
+      return updated;
+    });
     setActiveTab("beranda");
     setSubScreen(null);
-    showToast(`Beralih ke mode: ${targetUser.role.toUpperCase()} (${targetUser.full_name})`);
+    showToast(`Beralih ke mode: ${newRole.toUpperCase().replace("_", " ")}`);
   };
 
   const setEducationLevel = (level: EducationLevel, grade: string) => {
@@ -385,7 +1061,13 @@ export const AppContextProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   };
 
   const updateStudentProfile = (updates: Partial<StudentProfile>) => {
-    setStudentProfile((prev) => ({ ...prev, ...updates }));
+    setStudentProfile((prev) => {
+      const next = { ...prev, ...updates };
+      try {
+        localStorage.setItem(STORAGE_KEYS.STUDENT_PROFILE, JSON.stringify(next));
+      } catch (e) {}
+      return next;
+    });
   };
 
   // Filter subjects strictly based on the active student's level
@@ -412,6 +1094,51 @@ export const AppContextProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         setEducationLevel,
         teacherProfile,
         parentProfile,
+        school,
+        updateSchoolInfo,
+        classes,
+        students,
+        assignments,
+        quizzesExams,
+        announcements,
+        parentLinks,
+        teacherModules,
+        tuDocs,
+        staffMembers,
+        submissions,
+        verifications,
+        platformSchools,
+        auditLogs,
+        activeStudentDetail,
+        setActiveStudentDetail,
+        selectedChildId,
+        setSelectedChildId,
+        pairChildWithCode,
+        createAnnouncement,
+        deleteAnnouncement,
+        createAssignment,
+        deleteAssignment,
+        createQuizExam,
+        deleteQuizExam,
+        createTeacherModule,
+        deleteTeacherModule,
+        gradeSubmission,
+        createTUDoc,
+        updateDocStatus,
+        deleteTUDoc,
+        addStudentToClass,
+        updateStudentInClass,
+        deleteStudent,
+        addClass,
+        deleteClass,
+        addStaffMember,
+        updateStaffMember,
+        deleteStaffMember,
+        verifyUser,
+        addPlatformSchool,
+        updatePlatformSchool,
+        deletePlatformSchool,
+        addAuditLog,
         categories,
         activeCategory,
         setActiveCategory,
@@ -436,6 +1163,14 @@ export const AppContextProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         setIsLevelUpModalOpen,
         newLevelAchieved,
         weeklyStreak,
+        resumeState,
+        updateResumeState,
+        bookmarkedLessons,
+        toggleBookmarkLesson,
+        activeMentorQuery,
+        setActiveMentorQuery,
+        activeMaterialId,
+        setActiveMaterialId,
         subjects: filteredSubjects,
         activeSubject,
         setActiveSubject,

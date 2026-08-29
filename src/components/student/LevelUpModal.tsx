@@ -12,7 +12,7 @@ export const LevelUpModal: React.FC = () => {
 
   if (!isLevelUpModalOpen) return null;
 
-  const firstName = currentUser.full_name.split(" ")[0] || "Aisyah";
+  const firstName = (currentUser.full_name || "").split(" ")[0] || "Juara";
 
   const getLevelTitle = (lvl: number) => {
     if (lvl >= 10) return "Master Bintang ARVORA 👑";

@@ -1,5 +1,4 @@
 import React, { useState } from "react";
-import { motion } from "motion/react";
 import { ArvoraLogo } from "../common/ArvoraLogo";
 import { ROLES_CONFIG } from "../../constants/brand";
 import { UserRole } from "../../types";
@@ -8,7 +7,6 @@ import {
   Mail,
   Lock,
   User,
-  CheckCircle2,
   Gift,
   ArrowRight,
   ShieldCheck,
@@ -80,7 +78,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
 
     if (mode === "register") {
       if (!fullName.trim()) {
-        setErrorMsg("Silakan masukkan nama lengkap.");
+        setErrorMsg("Silakan masukkan nama lengkap Anda.");
         return;
       }
       if (!email.trim() || !email.includes("@")) {
@@ -107,33 +105,39 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
         status: "active",
       });
 
-      showToast(`🎉 Pendaftaran Berhasil! Selamat datang di ARVORA.`);
-      // If student, go to student setup screen, otherwise go straight to dashboard
+      showToast(`🎉 Pendaftaran Berhasil! Selamat datang di ARVORA, ${fullName.trim()}.`);
       handleSuccess(selectedRole === "siswa");
     } else {
       // Login mode
       if (!email.trim()) {
-        setErrorMsg("Silakan masukkan email Anda.");
+        setErrorMsg("Silakan masukkan alamat email Anda.");
         return;
       }
       if (!password) {
-        setErrorMsg("Silakan masukkan kata sandi.");
+        setErrorMsg("Silakan masukkan kata sandi Anda.");
         return;
       }
 
+      // Generate or preserve user details from email username if not registered
+      const usernamePart = email.split("@")[0].replace(/[._-]/g, " ");
+      const derivedName = usernamePart
+        ? usernamePart.charAt(0).toUpperCase() + usernamePart.slice(1)
+        : "Pengguna ARVORA";
+
       setRole(selectedRole);
-      showToast(`Berhasil masuk sebagai ${selectedRole.toUpperCase()}`);
+      setCurrentUser({
+        id: `user_${Date.now()}`,
+        full_name: fullName.trim() || derivedName,
+        email: email.trim(),
+        role: selectedRole,
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+        status: "active",
+      });
+
+      showToast(`Berhasil masuk sebagai ${selectedRole.toUpperCase().replace("_", " ")}`);
       handleSuccess(false);
     }
-  };
-
-  const handleQuickDemoRole = (role: UserRole, demoName: string, demoEmail: string) => {
-    setSelectedRole(role);
-    setFullName(demoName);
-    setEmail(demoEmail);
-    setPassword("password123");
-    setConfirmPassword("password123");
-    setErrorMsg(null);
   };
 
   return (
@@ -159,7 +163,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
               </span>
             </div>
             <p className="text-[11px] text-[#667085] mt-0.5">
-              Akses penuh Mentor AI, bank materi lengkap, dan analitik tanpa kartu kredit.
+              Akses penuh materi kurikulum lengkap, kuis interaktif, dan analitik belajar.
             </p>
           </div>
         </div>
@@ -172,7 +176,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
               setMode("register");
               setErrorMsg(null);
             }}
-            className={`flex-1 py-2 text-xs font-bold rounded-lg transition-all ${
+            className={`flex-1 py-2 text-xs font-bold rounded-lg transition-all cursor-pointer ${
               mode === "register"
                 ? "bg-white text-[#1557D6] shadow-xs"
                 : "text-[#667085] hover:text-[#172033]"
@@ -186,7 +190,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
               setMode("login");
               setErrorMsg(null);
             }}
-            className={`flex-1 py-2 text-xs font-bold rounded-lg transition-all ${
+            className={`flex-1 py-2 text-xs font-bold rounded-lg transition-all cursor-pointer ${
               mode === "login"
                 ? "bg-white text-[#1557D6] shadow-xs"
                 : "text-[#667085] hover:text-[#172033]"
@@ -203,7 +207,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
           </h2>
           <p className="text-xs text-[#667085] mb-5">
             {mode === "register"
-              ? "Pilih peran Anda untuk mendapatkan pengalaman yang dipersonalisasi."
+              ? "Pilih peran Anda untuk mendapatkan pengalaman pembelajaran yang terpersonalisasi."
               : "Masukkan email dan kata sandi untuk melanjutkan pembelajaran."}
           </p>
 
@@ -214,7 +218,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
           )}
 
           <form onSubmit={handleSubmit} className="space-y-4">
-            {/* ROLE SELECTION (Section 8: Daftar sebagai Siswa, Guru, Orang Tua/Wali, Kepala Sekolah, Staf TU, Admin Sekolah) */}
+            {/* ROLE SELECTION */}
             <div>
               <label className="block text-xs font-bold text-[#172033] mb-2">
                 {mode === "register" ? "Daftar sebagai peran:" : "Masuk sebagai peran:"}
@@ -228,7 +232,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                       key={role.id}
                       type="button"
                       onClick={() => setSelectedRole(role.id as UserRole)}
-                      className={`flex items-center gap-2.5 p-2.5 rounded-xl border text-left transition-all ${
+                      className={`flex items-center gap-2.5 p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
                         isSelected
                           ? "border-[#1557D6] bg-blue-50/60 ring-2 ring-[#1557D6]/20 shadow-xs"
                           : "border-[#E7EAF0] bg-[#F7F9FC]/60 hover:bg-white hover:border-[#CBD5E1]"
@@ -269,7 +273,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                     required
                     value={fullName}
                     onChange={(e) => setFullName(e.target.value)}
-                    placeholder="Contoh: Aisyah Putri Rahmadani"
+                    placeholder="Nama Lengkap Anda"
                     className="block w-full pl-9 pr-3 py-2.5 text-xs text-[#172033] bg-[#F7F9FC] border border-[#E7EAF0] rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1557D6] focus:border-transparent transition-all placeholder:text-[#94A3B8]"
                   />
                 </div>
@@ -342,43 +346,13 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
             <div className="pt-2">
               <button
                 type="submit"
-                className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-[#1557D6] hover:bg-[#1244A8] text-white font-bold text-xs shadow-sm hover:shadow active:scale-[0.99] transition-all"
+                className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-[#1557D6] hover:bg-[#1244A8] text-white font-bold text-xs shadow-sm hover:shadow active:scale-[0.99] transition-all cursor-pointer"
               >
                 <span>{mode === "register" ? "Daftar & Mulai Belajar" : "Masuk Sekarang"}</span>
                 <ArrowRight className="w-4 h-4" />
               </button>
             </div>
           </form>
-
-          {/* Quick Demo Pre-fill for Reviewer convenience */}
-          <div className="mt-6 pt-5 border-t border-[#E7EAF0]">
-            <div className="text-[10px] font-bold uppercase tracking-wider text-[#667085] mb-2 flex items-center justify-between">
-              <span>Akun Uji Coba Cepat (1-Klik):</span>
-            </div>
-            <div className="grid grid-cols-3 gap-1.5">
-              <button
-                type="button"
-                onClick={() => handleQuickDemoRole("siswa", "Aisyah Putri", "aisyah.smp@arvora.id")}
-                className="px-2 py-1.5 rounded-lg border border-[#E7EAF0] bg-[#F7F9FC] hover:bg-blue-50 hover:border-blue-200 text-[10px] font-medium text-[#172033] transition-colors"
-              >
-                🎓 Siswa SMP
-              </button>
-              <button
-                type="button"
-                onClick={() => handleQuickDemoRole("guru", "Budi Santoso, S.Pd.", "budi.guru@arvora.id")}
-                className="px-2 py-1.5 rounded-lg border border-[#E7EAF0] bg-[#F7F9FC] hover:bg-purple-50 hover:border-purple-200 text-[10px] font-medium text-[#172033] transition-colors"
-              >
-                👨‍🏫 Guru
-              </button>
-              <button
-                type="button"
-                onClick={() => handleQuickDemoRole("orang_tua", "Hendra Wijaya", "hendra.ortu@arvora.id")}
-                className="px-2 py-1.5 rounded-lg border border-[#E7EAF0] bg-[#F7F9FC] hover:bg-emerald-50 hover:border-emerald-200 text-[10px] font-medium text-[#172033] transition-colors"
-              >
-                👨‍👩‍👧 Orang Tua
-              </button>
-            </div>
-          </div>
         </div>
       </div>
     </div>

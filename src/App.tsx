@@ -13,6 +13,7 @@ import { InteractiveQuizModal } from "./components/student/InteractiveQuizModal"
 import { CategoryLevelsModal } from "./components/student/CategoryLevelsModal";
 import { NotificationModal } from "./components/student/NotificationModal";
 import { LevelUpModal } from "./components/student/LevelUpModal";
+import { StudentProfileDetailModal } from "./components/common/StudentProfileDetailModal";
 
 // Student Views
 import { StudentDashboard } from "./components/student/StudentDashboard";
@@ -156,6 +157,7 @@ const MainAppContent: React.FC = () => {
       <CategoryLevelsModal />
       <NotificationModal />
       <LevelUpModal />
+      <StudentProfileDetailModal />
 
       <div className="flex flex-1">
         {/* Desktop Sidebar Navigation */}
@@ -167,7 +169,13 @@ const MainAppContent: React.FC = () => {
           <Header />
 
           {/* Body Content */}
-          <main className="flex-1 p-4 md:p-6 max-w-6xl w-full mx-auto">
+          <main
+            className={`flex-1 w-full ${
+              activeTab === "mentor_ai" && currentRole === "siswa"
+                ? "p-0 md:p-2 max-w-full"
+                : "p-4 md:p-6 max-w-6xl mx-auto"
+            }`}
+          >
             {renderMainContent()}
           </main>
         </div>

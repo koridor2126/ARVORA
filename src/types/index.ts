@@ -65,6 +65,7 @@ export interface ParentProfile {
 export interface School {
   id: string;
   name: string;
+  npsn?: string;
   address: string;
   school_type: "Negeri" | "Swasta" | "Internasional";
   status: "active" | "verified" | "pending";
@@ -72,6 +73,8 @@ export interface School {
   total_teachers: number;
   academic_year: string;
   accreditation: "A" | "B" | "C";
+  average_school_score?: number;
+  attendance_rate_avg?: number;
 }
 
 export interface ClassItem {
@@ -249,3 +252,390 @@ export interface ChatMessage {
     topic?: string;
   };
 }
+
+// TAHAP 2: CORE LEARNING TYPES
+
+export interface MaterialLessonSection {
+  title?: string;
+  type: "text" | "formula" | "example" | "highlight" | "diagram" | "summary" | "steps";
+  content?: string;
+  formula?: string;
+  explanation?: string;
+  exampleProblem?: string;
+  exampleSolution?: string[];
+  bulletPoints?: string[];
+  highlightTag?: string;
+  badge?: string;
+}
+
+export interface MaterialLesson {
+  id: string;
+  chapter_id: string;
+  subject_id: string;
+  education_level: EducationLevel;
+  grade: string;
+  lesson_number: number;
+  total_lessons_in_chapter: number;
+  title: string;
+  subtitle: string;
+  estimated_read_minutes: number;
+  xp_reward: number;
+  illustration_type: "math" | "science" | "language" | "social" | "general";
+  overview: string;
+  sections: MaterialLessonSection[];
+  key_takeaways: string[];
+  related_quiz_id?: string;
+  is_completed?: boolean;
+  is_bookmarked?: boolean;
+}
+
+export interface PracticeQuestion {
+  id: string;
+  questionNumber: number;
+  question: string;
+  options: string[];
+  correctAnswer: number; // 0, 1, 2, 3
+  explanation: string;
+  conceptTag: string;
+  difficulty: "Mudah" | "Sedang" | "HOTS";
+  xpReward: number;
+}
+
+export interface PracticeSet {
+  id: string;
+  chapter_id: string;
+  subject_id: string;
+  title: string;
+  description: string;
+  totalQuestions: number;
+  xpRewardTotal: number;
+  questions: PracticeQuestion[];
+}
+
+export interface QuickQuizItem {
+  id: string;
+  subject_id: string;
+  chapter_id?: string;
+  title: string;
+  durationMinutes: number; // e.g. 3
+  totalQuestions: number; // e.g. 5
+  xpReward: number;
+  questions: PracticeQuestion[];
+}
+
+export interface ExamSimulationConfig {
+  id: string;
+  subject_id: string;
+  subject_name: string;
+  title: string;
+  education_level: EducationLevel;
+  grade: string;
+  totalQuestions: number; // 10, 20, 30
+  durationMinutes: number; // 15, 30, 45
+  difficulty: "Standar Kurikulum" | "Campuran" | "Tantangan HOTS";
+  instructions: string[];
+}
+
+export interface ExamResult {
+  id: string;
+  examTitle: string;
+  subjectName: string;
+  subjectId: string;
+  score: number; // 0 - 100
+  correctCount: number;
+  wrongCount: number;
+  totalQuestions: number;
+  timeSpentSeconds: number;
+  dateTaken: string;
+  masteredTopics: { name: string; scorePercent: number; chapterId: string }[];
+  weakTopics: { name: string; scorePercent: number; chapterId: string; recommendationText: string }[];
+  xpEarned: number;
+}
+
+export interface LearningRecommendation {
+  id: string;
+  subjectId: string;
+  subjectName: string;
+  chapterId: string;
+  chapterTitle: string;
+  reason: string;
+  difficulty: "Perlu Penguatan" | "Prioritas Ujian" | "Lanjutan";
+  badgeText: string;
+  actionText: string;
+  estimatedMinutes: number;
+}
+
+export interface ResumeLearningState {
+  subjectId: string;
+  subjectName: string;
+  chapterId: string;
+  chapterTitle: string;
+  lessonId: string;
+  lessonTitle: string;
+  progressPercentage: number;
+  lastAccessedTime: string;
+}
+
+// =========================================================================
+// TAHAP 3: DIGITAL EDUCATION ECOSYSTEM TYPES
+// =========================================================================
+
+export interface ClassStudent {
+  id: string;
+  student_id: string;
+  user_id: string;
+  full_name: string;
+  nisn: string;
+  avatar_url?: string;
+  class_id: string;
+  class_name: string;
+  attendance_rate: number; // e.g. 98%
+  overall_progress: number; // e.g. 78%
+  average_score: number; // e.g. 88.5
+  streak_days: number;
+  xp: number;
+  study_status: "Aktif Belajar" | "Selesai Tugas" | "Perlu Bimbingan" | "Offline";
+  last_active: string;
+  pairing_code: string;
+  parent_linked: boolean;
+  parent_name?: string;
+  parent_phone?: string;
+  study_minutes_today: number;
+  tasks_completed_count: number;
+  quizzes_completed_count: number;
+  exams_completed_count: number;
+  subject_performance: {
+    subject_id: string;
+    subject_name: string;
+    score: number;
+    progress: number;
+    status: "Unggul" | "Sangat Baik" | "Baik" | "Perlu Perhatian";
+  }[];
+  weak_topics: {
+    subject: string;
+    topic: string;
+    recommendation: string;
+  }[];
+  strong_topics: string[];
+  teacher_notes?: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface EcosystemClass {
+  id: string;
+  school_id: string;
+  name: string; // e.g. "Kelas 8-A"
+  education_level: EducationLevel;
+  grade: string; // "Kelas 8"
+  academic_year: string;
+  subject?: string;
+  homeroom_teacher_id?: string;
+  homeroom_teacher_name?: string;
+  homeroom_teacher?: string;
+  student_count: number;
+  class_progress: number; // e.g. 78%
+  active_students_today: number; // e.g. 24
+  active_tasks_count: number; // e.g. 3
+  active_quizzes_count: number; // e.g. 1
+  average_class_score: number; // e.g. 84.8
+  average_score?: number;
+  completion_rate?: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface Assignment {
+  id: string;
+  school_id?: string;
+  class_id: string;
+  class_name: string;
+  subject: string;
+  title: string;
+  description: string;
+  teacher_id: string;
+  teacher_name: string;
+  due_date?: string;
+  deadline?: string;
+  total_students: number;
+  submitted_count: number;
+  graded_count: number;
+  max_score?: number;
+  status: "Aktif" | "Selesai Dinilai" | "Draft" | "aktif";
+  created_at: string;
+  updated_at: string;
+}
+
+export interface QuizExamItem {
+  id: string;
+  school_id?: string;
+  class_id: string;
+  class_name: string;
+  teacher_id?: string;
+  type: "kuis" | "ujian";
+  subject: string;
+  title: string;
+  duration_minutes: number;
+  total_questions: number;
+  schedule_date?: string;
+  submitted_count?: number;
+  completed_students_count?: number;
+  total_students?: number;
+  average_score: number;
+  is_published?: boolean;
+  status?: "Aktif" | "Selesai" | "Draft";
+  created_at: string;
+  updated_at: string;
+}
+
+export interface SchoolAnnouncement {
+  id: string;
+  school_id?: string;
+  author_id: string;
+  author_name: string;
+  author_role?: UserRole;
+  target_audience: "all" | "teachers" | "students" | "parents" | "specific_class";
+  target_class_id?: string;
+  target_class_name?: string;
+  title: string;
+  content: string;
+  priority?: "normal" | "important" | "urgent";
+  badge_label?: string;
+  is_pinned?: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ParentStudentLink {
+  id: string;
+  parent_id: string;
+  student_id: string;
+  student_name: string;
+  student_nisn: string;
+  student_grade: string;
+  school_name: string;
+  pairing_code: string;
+  status: "linked" | "pending";
+  linked_at: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface TeacherLessonModule {
+  id: string;
+  school_id?: string;
+  teacher_id: string;
+  teacher_name?: string;
+  title: string;
+  subject: string;
+  education_level?: EducationLevel;
+  grade?: string;
+  class_id?: string;
+  class_name?: string;
+  chapter_title?: string;
+  chapter_name?: string;
+  summary?: string;
+  duration_est?: string;
+  student_read_count?: number;
+  read_time_minutes?: number;
+  is_published?: boolean;
+  status?: "published" | "draft";
+  created_at: string;
+  updated_at: string;
+}
+
+export interface StaffTUAdminDoc {
+  id: string;
+  school_id?: string;
+  doc_number: string;
+  doc_type?: string;
+  title?: string;
+  type?: string;
+  recipient_name?: string;
+  recipient_nisn?: string;
+  student_name?: string;
+  student_nisn?: string;
+  applicant_name?: string;
+  purpose?: string;
+  class_name: string;
+  request_date: string;
+  completion_date?: string;
+  status: "Selesai Ditandatangani" | "Proses Verifikasi" | "Menunggu Tanda Tangan KS" | "Ditolak" | "Menunggu Verifikasi TU" | "Disetujui TU";
+  notes?: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface SchoolStaffMember {
+  id: string;
+  user_id?: string;
+  full_name: string;
+  name?: string;
+  email?: string;
+  role_title: string; // e.g. "Kepala Tata Usaha", "Staf Administrasi Keuangan", "Operator Dapodik"
+  nip: string;
+  phone: string;
+  status: "active" | "inactive";
+  created_at: string;
+  updated_at: string;
+}
+
+export interface StudentSubmission {
+  id: string;
+  assignment_id: string;
+  assignment_title: string;
+  student_id: string;
+  student_name: string;
+  student_nisn: string;
+  class_id: string;
+  class_name: string;
+  submitted_at: string;
+  file_url?: string;
+  notes?: string;
+  score?: number;
+  max_score: number;
+  feedback?: string;
+  status: "Belum Dinilai" | "Sudah Dinilai";
+  graded_at?: string;
+}
+
+export interface UserVerificationItem {
+  id: string;
+  user_id: string;
+  full_name: string;
+  role: UserRole;
+  identifier_number: string; // NISN or NIP or Phone
+  email: string;
+  request_date: string;
+  status: "Menunggu Verifikasi" | "Disetujui" | "Ditolak";
+  notes?: string;
+  verified_at?: string;
+}
+
+export interface PlatformRegisteredSchool {
+  id: string;
+  name: string;
+  npsn: string;
+  province: string;
+  city: string;
+  education_level: EducationLevel;
+  total_students: number;
+  total_teachers: number;
+  plan: "Enterprise Pro" | "Starter School" | "Standard";
+  status: "Aktif" | "Nonaktif" | "Trial";
+  joined_at: string;
+  license_expires_at: string;
+}
+
+export interface PlatformAuditLog {
+  id: string;
+  timestamp: string;
+  actor_name: string;
+  actor_role: string;
+  action: string;
+  target: string;
+  ip_address: string;
+  status: "SUCCESS" | "WARNING" | "FAILED";
+}
+
+
