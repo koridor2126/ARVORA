@@ -171,47 +171,53 @@ export const StudentProfileDetailModal: React.FC = () => {
               </h3>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                {s.subject_performance.map((sub, idx) => (
-                  <div
-                    key={idx}
-                    className="p-3 rounded-2xl border border-[#E7EAF0] bg-[#F7F9FC] flex flex-col justify-between"
-                  >
-                    <div className="flex items-center justify-between mb-1.5">
-                      <span className="text-xs font-bold text-[#172033]">{sub.subject_name}</span>
-                      <span
-                        className={`text-[10px] font-bold px-2 py-0.5 rounded ${
-                          sub.status === "Unggul"
-                            ? "bg-purple-100 text-purple-700"
-                            : sub.status === "Sangat Baik"
-                            ? "bg-blue-100 text-blue-700"
-                            : sub.status === "Baik"
-                            ? "bg-emerald-100 text-emerald-700"
-                            : "bg-amber-100 text-amber-700"
-                        }`}
-                      >
-                        {sub.status}
-                      </span>
-                    </div>
-
-                    <div className="space-y-1">
-                      <div className="flex items-center justify-between text-[11px]">
-                        <span className="text-[#667085]">Progress Modul:</span>
-                        <span className="font-bold text-[#172033]">{sub.progress}%</span>
+                {(s.subject_performance || []).length > 0 ? (
+                  (s.subject_performance || []).map((sub, idx) => (
+                    <div
+                      key={idx}
+                      className="p-3 rounded-2xl border border-[#E7EAF0] bg-[#F7F9FC] flex flex-col justify-between"
+                    >
+                      <div className="flex items-center justify-between mb-1.5">
+                        <span className="text-xs font-bold text-[#172033]">{sub.subject_name}</span>
+                        <span
+                          className={`text-[10px] font-bold px-2 py-0.5 rounded ${
+                            sub.status === "Unggul"
+                              ? "bg-purple-100 text-purple-700"
+                              : sub.status === "Sangat Baik"
+                              ? "bg-blue-100 text-blue-700"
+                              : sub.status === "Baik"
+                              ? "bg-emerald-100 text-emerald-700"
+                              : "bg-amber-100 text-amber-700"
+                          }`}
+                        >
+                          {sub.status}
+                        </span>
                       </div>
-                      <div className="w-full bg-[#E7EAF0] h-1.5 rounded-full overflow-hidden">
-                        <div
-                          className="h-full rounded-full bg-[#1557D6]"
-                          style={{ width: `${sub.progress}%` }}
-                        />
+
+                      <div className="space-y-1">
+                        <div className="flex items-center justify-between text-[11px]">
+                          <span className="text-[#667085]">Progress Modul:</span>
+                          <span className="font-bold text-[#172033]">{sub.progress}%</span>
+                        </div>
+                        <div className="w-full bg-[#E7EAF0] h-1.5 rounded-full overflow-hidden">
+                          <div
+                            className="h-full rounded-full bg-[#1557D6]"
+                            style={{ width: `${sub.progress}%` }}
+                          />
+                        </div>
+                      </div>
+
+                      <div className="mt-2 pt-2 border-t border-[#E7EAF0] flex items-center justify-between text-[11px]">
+                        <span className="text-[#667085]">Nilai Rata-rata:</span>
+                        <span className="font-extrabold text-[#172033]">{sub.score} / 100</span>
                       </div>
                     </div>
-
-                    <div className="mt-2 pt-2 border-t border-[#E7EAF0] flex items-center justify-between text-[11px]">
-                      <span className="text-[#667085]">Nilai Rata-rata:</span>
-                      <span className="font-extrabold text-[#172033]">{sub.score} / 100</span>
-                    </div>
-                  </div>
-                ))}
+                  ))
+                ) : (
+                  <p className="text-xs text-[#667085] col-span-2 p-3 bg-[#F7F9FC] rounded-2xl border border-[#E7EAF0]">
+                    Data performa mata pelajaran akan diperbarui seiring siswa menyelesaikan tugas & modul.
+                  </p>
+                )}
               </div>
             </div>
 
@@ -224,12 +230,16 @@ export const StudentProfileDetailModal: React.FC = () => {
                   <span>Mata Pelajaran & Topik Kuat</span>
                 </div>
                 <div className="space-y-1.5">
-                  {s.strong_topics.map((t, idx) => (
-                    <div key={idx} className="text-xs text-emerald-800 flex items-start gap-1.5">
-                      <span className="text-emerald-500 font-bold">•</span>
-                      <span>{t}</span>
-                    </div>
-                  ))}
+                  {(s.strong_topics || []).length > 0 ? (
+                    (s.strong_topics || []).map((t, idx) => (
+                      <div key={idx} className="text-xs text-emerald-800 flex items-start gap-1.5">
+                        <span className="text-emerald-500 font-bold">•</span>
+                        <span>{t}</span>
+                      </div>
+                    ))
+                  ) : (
+                    <p className="text-xs text-emerald-700 italic">Penguatan konsep merata pada seluruh materi dasar.</p>
+                  )}
                 </div>
               </div>
 
@@ -239,9 +249,9 @@ export const StudentProfileDetailModal: React.FC = () => {
                   <AlertCircle className="w-4 h-4 text-amber-600 shrink-0" />
                   <span>Area yang Membutuhkan Perhatian</span>
                 </div>
-                {s.weak_topics.length > 0 ? (
+                {(s.weak_topics || []).length > 0 ? (
                   <div className="space-y-2">
-                    {s.weak_topics.map((w, idx) => (
+                    {(s.weak_topics || []).map((w, idx) => (
                       <div key={idx} className="text-xs">
                         <div className="font-bold text-[#172033]">{w.subject}: {w.topic}</div>
                         <p className="text-[11px] text-[#667085] mt-0.5 leading-relaxed">{w.recommendation}</p>

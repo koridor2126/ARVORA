@@ -20,6 +20,16 @@ import { StudentDashboard } from "./components/student/StudentDashboard";
 import { LearningScreen } from "./components/student/LearningScreen";
 import { MentorAIScreen } from "./components/student/MentorAIScreen";
 import { AchievementsScreen } from "./components/student/AchievementsScreen";
+import { StudentAssignmentsView } from "./components/student/StudentAssignmentsView";
+import { StudentQuizzesView } from "./components/student/StudentQuizzesView";
+import { StudentGradesView } from "./components/student/StudentGradesView";
+import { StudentProgressView } from "./components/student/StudentProgressView";
+import { StudentScheduleView } from "./components/student/StudentScheduleView";
+import { StudentClassView } from "./components/student/StudentClassView";
+import { StudentAnnouncementsView } from "./components/student/StudentAnnouncementsView";
+import { StudentNotificationsView } from "./components/student/StudentNotificationsView";
+import { StudentGoalsView } from "./components/student/StudentGoalsView";
+import { StudentSubscriptionView } from "./components/student/StudentSubscriptionView";
 import { ProfileScreen } from "./components/screens/ProfileScreen";
 
 // Role Dashboards
@@ -112,8 +122,30 @@ const MainAppContent: React.FC = () => {
             return <LearningScreen />;
           case "mentor_ai":
             return <MentorAIScreen />;
+          case "tugas":
+            return <StudentAssignmentsView />;
+          case "kuis":
+            return <StudentQuizzesView />;
+          case "nilai":
+            return <StudentGradesView />;
+          case "progress":
+            return <StudentProgressView />;
+          case "target":
+            return <StudentGoalsView />;
+          case "jadwal":
+            return <StudentScheduleView />;
+          case "kelas_saya":
+            return <StudentClassView />;
+          case "pengumuman":
+            return <StudentAnnouncementsView />;
+          case "notifikasi":
+            return <StudentNotificationsView />;
+          case "langganan":
+            return <StudentSubscriptionView />;
           case "prestasi":
             return <AchievementsScreen />;
+          case "profil":
+            return <ProfileScreen />;
           default:
             return <StudentDashboard />;
         }

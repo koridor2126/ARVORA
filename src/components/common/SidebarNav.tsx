@@ -19,6 +19,12 @@ import {
   GraduationCap,
   Layers,
   Menu,
+  Brain,
+  Flame,
+  Calendar,
+  Bell,
+  Crown,
+  Trophy,
 } from "lucide-react";
 
 export const SidebarNav: React.FC = () => {
@@ -40,8 +46,17 @@ export const SidebarNav: React.FC = () => {
         return [
           { id: "beranda", label: "Beranda Utama", icon: Home },
           { id: "belajar", label: "Ruang Belajar", icon: BookOpen },
-          { id: "mentor_ai", label: "Mentor AI", icon: Bot, highlight: true },
-          { id: "prestasi", label: "Prestasi & Badges", icon: Award },
+          { id: "tugas", label: "Tugas & PR", icon: FileText },
+          { id: "kuis", label: "Kuis & Ujian", icon: Brain },
+          { id: "mentor_ai", label: "Mentor AI Cerdas", icon: Bot, highlight: true },
+          { id: "nilai", label: "Buku Nilai & Rapor", icon: Award },
+          { id: "progress", label: "Progress Belajar", icon: BarChart3 },
+          { id: "target", label: "Target & Streak", icon: Flame },
+          { id: "jadwal", label: "Jadwal Pelajaran", icon: Calendar },
+          { id: "kelas_saya", label: "Kelas Saya", icon: Users },
+          { id: "pengumuman", label: "Pengumuman", icon: Bell },
+          { id: "prestasi", label: "Prestasi & Badges", icon: Trophy },
+          { id: "langganan", label: "Status Langganan", icon: Crown },
           { id: "profil", label: "Profil & Akun", icon: User },
         ];
       case "guru":

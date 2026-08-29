@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useMemo } from "react";
 import { useApp } from "../../context/AppContext";
 import { Subject, LearningCategory } from "../../types";
 import {
@@ -10,6 +10,16 @@ import {
   Trophy,
   Star,
   Zap,
+  Target,
+  FileText,
+  Brain,
+  Clock,
+  BookOpen,
+  Calendar,
+  Award,
+  Play,
+  Lightbulb,
+  Bot,
 } from "lucide-react";
 import {
   MathCalculatorIllustration,
@@ -22,16 +32,13 @@ import {
   LogicPuzzleIllustration,
   ChallengeTargetIllustration,
   MentorAIRobot3DIllustration,
-  GoldenTrophyIllustration,
   IconLatihanSoal3D,
   IconMateri3D,
   IconKuis3D,
   IconUjian3D,
-  BadgeRajinBelajar,
-  Badge100Soal,
-  BadgeFokus,
-  BadgeTopPerformer,
+  StudentGirl3DAvatar,
 } from "./StudentVisuals";
+import { StudentHeroCarousel } from "./StudentHeroCarousel";
 import { DailyChallengeModal } from "./DailyChallengeModal";
 
 export const StudentDashboard: React.FC = () => {
@@ -39,6 +46,9 @@ export const StudentDashboard: React.FC = () => {
     currentUser,
     studentProfile,
     subjects,
+    assignments,
+    submissions,
+    quizzesExams,
     setActiveTab,
     setActiveSubject,
     categories,
@@ -48,6 +58,7 @@ export const StudentDashboard: React.FC = () => {
     badges,
     weeklyStreak,
     resumeState,
+    addStudyMinutes,
     showToast,
   } = useApp();
 
@@ -68,6 +79,24 @@ export const StudentDashboard: React.FC = () => {
   };
 
   const firstName = (currentUser.full_name || "").split(" ")[0] || "Siswa";
+
+  // Submissions map for checking assignment completion
+  const submittedAssignmentIds = useMemo(() => {
+    const set = new Set<string>();
+    submissions.forEach((sub) => {
+      if (sub.student_id === currentUser.id || sub.student_name === currentUser.full_name) {
+        set.add(sub.assignment_id);
+      }
+    });
+    return set;
+  }, [submissions, currentUser]);
+
+  // Urgent pending assignments (not submitted yet)
+  const pendingAssignments = useMemo(() => {
+    return assignments
+      .filter((a) => !submittedAssignmentIds.has(a.id))
+      .slice(0, 3);
+  }, [assignments, submittedAssignmentIds]);
 
   const handleResumeLearning = (subjectToLoad?: Subject) => {
     const target = subjectToLoad || subjects[0] || primarySubject;
@@ -116,82 +145,211 @@ export const StudentDashboard: React.FC = () => {
     }
   };
 
-  return (
-    <div className="space-y-6 pb-24 md:pb-12 max-w-4xl mx-auto select-none">
-      {/* ========================================================
-          1. HERO BESAR TERPADU (GREETING + LEARNING CARD)
-          ======================================================== */}
-      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#E2F0FF] via-[#EAF4FF] to-[#D9ECFF] border border-blue-200/80 p-6 sm:p-7 md:p-8 shadow-xs">
-        {/* Soft floating background ambient lights */}
-        <div className="absolute -right-8 -top-8 w-60 h-60 rounded-full bg-blue-300/25 blur-3xl pointer-events-none" />
-        <div className="absolute right-40 -bottom-10 w-48 h-48 rounded-full bg-cyan-300/20 blur-3xl pointer-events-none" />
-        <div className="absolute left-1/3 top-4 w-32 h-32 rounded-full bg-purple-200/20 blur-2xl pointer-events-none" />
+  const todayStudyPercent = Math.min(
+    100,
+    Math.round(
+      ((studentProfile.today_study_minutes || 0) /
+        (studentProfile.study_target_minutes || 45)) *
+        100
+    )
+  );
 
-        <div className="relative z-10 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-6">
-          {/* Left Side: Greeting & Learning Information */}
-          <div className="flex-1">
-            <div className="flex flex-wrap items-center gap-2 mb-2.5">
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-extrabold bg-[#1557D6] text-white shadow-2xs">
-                <Sparkles className="w-3 h-3" />
-                <span>{getLevelLabel()}</span>
-              </div>
-              <div className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-[10px] font-extrabold bg-amber-100 text-amber-900 border border-amber-300/80">
-                <span>⭐ Level {studentProfile.level} • {studentProfile.xp} XP</span>
-              </div>
+  return (
+    <div className="space-y-4 sm:space-y-5 pb-24 md:pb-12 max-w-4xl mx-auto select-none">
+      {/* ========================================================
+          1. COMPACT HORIZONTAL HERO CAROUSEL
+          ======================================================== */}
+      <section>
+        <StudentHeroCarousel
+          studentName={firstName}
+          levelLabel={getLevelLabel()}
+          levelNumber={studentProfile.level || 1}
+          xp={studentProfile.xp || 0}
+          onResumeLearning={() => handleResumeLearning(primarySubject)}
+          onStartLearning={() => {
+            setActiveSubject(null);
+            setActiveTab("belajar");
+          }}
+          onOpenMentorAI={() => setActiveTab("mentor_ai")}
+        />
+      </section>
+
+      {/* ========================================================
+          2. QUICK ACTIONS (COMPACT 4 SHORTCUTS)
+          ======================================================== */}
+      <section className="grid grid-cols-4 gap-2 sm:gap-3">
+        {/* Belajar */}
+        <button
+          onClick={() => {
+            setActiveSubject(null);
+            setActiveTab("belajar");
+          }}
+          className="p-2 sm:p-2.5 rounded-2xl bg-white hover:bg-blue-50/50 border border-[#E5E7EB] hover:border-blue-300 transition-all shadow-2xs hover:shadow-xs flex flex-col items-center text-center group cursor-pointer"
+        >
+          <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-blue-50 text-[#1557D6] flex items-center justify-center mb-1 group-hover:scale-105 transition-transform">
+            <BookOpen className="w-4.5 h-4.5 sm:w-5 sm:h-5" />
+          </div>
+          <span className="text-[11px] sm:text-xs font-bold text-[#111827] group-hover:text-[#1557D6] transition-colors">
+            Belajar
+          </span>
+        </button>
+
+        {/* Tugas */}
+        <button
+          onClick={() => setActiveTab("tugas")}
+          className="p-2 sm:p-2.5 rounded-2xl bg-white hover:bg-purple-50/50 border border-[#E5E7EB] hover:border-purple-300 transition-all shadow-2xs hover:shadow-xs flex flex-col items-center text-center group cursor-pointer"
+        >
+          <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-purple-50 text-[#7C3AED] flex items-center justify-center mb-1 group-hover:scale-105 transition-transform">
+            <FileText className="w-4.5 h-4.5 sm:w-5 sm:h-5" />
+          </div>
+          <span className="text-[11px] sm:text-xs font-bold text-[#111827] group-hover:text-[#7C3AED] transition-colors">
+            Tugas
+          </span>
+        </button>
+
+        {/* Kuis */}
+        <button
+          onClick={() => setActiveTab("kuis")}
+          className="p-2 sm:p-2.5 rounded-2xl bg-white hover:bg-amber-50/50 border border-[#E5E7EB] hover:border-amber-300 transition-all shadow-2xs hover:shadow-xs flex flex-col items-center text-center group cursor-pointer"
+        >
+          <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center mb-1 group-hover:scale-105 transition-transform">
+            <Brain className="w-4.5 h-4.5 sm:w-5 sm:h-5" />
+          </div>
+          <span className="text-[11px] sm:text-xs font-bold text-[#111827] group-hover:text-amber-700 transition-colors">
+            Kuis
+          </span>
+        </button>
+
+        {/* Mentor AI */}
+        <button
+          onClick={() => setActiveTab("mentor_ai")}
+          className="p-2 sm:p-2.5 rounded-2xl bg-white hover:bg-cyan-50/50 border border-[#E5E7EB] hover:border-cyan-300 transition-all shadow-2xs hover:shadow-xs flex flex-col items-center text-center group cursor-pointer"
+        >
+          <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-cyan-50 text-[#0284C7] flex items-center justify-center mb-1 group-hover:scale-105 transition-transform">
+            <Bot className="w-4.5 h-4.5 sm:w-5 sm:h-5" />
+          </div>
+          <span className="text-[11px] sm:text-xs font-bold text-[#111827] group-hover:text-[#0284C7] transition-colors">
+            Mentor AI
+          </span>
+        </button>
+      </section>
+
+      {/* ========================================================
+          2. TARGET HARI INI & PROGRESS HARIAN 🎯
+          ======================================================== */}
+      <section className="bg-white rounded-3xl border border-[#E7EAF0] p-5 sm:p-6 shadow-xs">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#F2F4F7] pb-4 mb-4">
+          <div className="flex items-center gap-2.5">
+            <div className="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center font-bold">
+              <Target className="w-5 h-5" />
             </div>
-            <h1 className="text-2xl sm:text-3xl md:text-3.5xl font-black font-display text-[#111827] tracking-tight">
-              Hai, {firstName}! 👋
-            </h1>
-            <p className="text-xs sm:text-sm text-[#4B5563] font-medium mt-1.5 leading-relaxed max-w-lg">
-              Yuk lanjut belajar hari ini! Terus tingkatkan pemahamanmu dan raih lencana bintang terbaikmu.
-            </p>
+            <div>
+              <h3 className="text-sm sm:text-base font-bold text-[#172033]">
+                Target Belajar Hari Ini
+              </h3>
+              <p className="text-xs text-[#667085]">
+                {studentProfile.today_study_minutes} dari {studentProfile.study_target_minutes || 45} menit tercapai
+              </p>
+            </div>
           </div>
 
-          {/* Right Side: Seamless Glass Learning Card */}
-          <div
-            onClick={() => handleResumeLearning(primarySubject)}
-            className="w-full md:w-84 bg-white/90 backdrop-blur-md rounded-2xl p-5 border border-white/95 shadow-sm cursor-pointer hover:bg-white transition-all group shrink-0"
-          >
-            <div className="flex items-start justify-between gap-2">
-              <div>
-                <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#1557D6] bg-blue-50 px-2.5 py-0.5 rounded-full border border-blue-200">
-                  Lanjutkan Belajar
-                </span>
-                <h3 className="text-sm sm:text-base font-bold text-[#111827] group-hover:text-[#1557D6] transition-colors mt-1.5">
-                  {resumeState.subjectName}: {resumeState.chapterTitle}
-                </h3>
-                <p className="text-xs text-[#6B7280]">
-                  {resumeState.lessonTitle}
-                </p>
-              </div>
-              <div className="w-8 h-8 rounded-full bg-blue-50 text-[#1557D6] flex items-center justify-center group-hover:translate-x-0.5 transition-transform shrink-0 mt-0.5">
-                <ChevronRight className="w-4 h-4" />
-              </div>
-            </div>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => {
+                addStudyMinutes(15);
+                showToast("✓ +15 Menit sesi belajar berhasil dicatat!");
+              }}
+              className="px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 text-xs font-bold transition-all cursor-pointer"
+            >
+              +15 Menit
+            </button>
+            <button
+              onClick={() => setActiveTab("target")}
+              className="text-xs font-bold text-[#1557D6] hover:underline flex items-center gap-0.5 cursor-pointer"
+            >
+              <span>Atur Target</span>
+              <ChevronRight className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        </div>
 
-            {/* Progress Bar & Percentage */}
-            <div className="flex items-center gap-3 mt-3.5">
-              <div className="flex-1 bg-slate-200/80 h-2 rounded-full overflow-hidden">
-                <div
-                  className="bg-gradient-to-r from-[#0EA5E9] to-[#2563EB] h-full rounded-full transition-all duration-700"
-                  style={{ width: `${resumeState.progressPercentage}%` }}
-                />
-              </div>
-              <span className="text-xs font-bold text-[#1D4ED8] shrink-0">
-                {resumeState.progressPercentage}%
-              </span>
-            </div>
-
-            <div className="text-[11px] text-[#6B7280] mt-2.5 font-medium flex items-center justify-between">
-              <span>{studentProfile.today_questions_solved} aktivitas selesai</span>
-              <span className="text-[#1557D6] font-bold">Lanjut Belajar ➔</span>
-            </div>
+        <div className="space-y-2">
+          <div className="flex items-center justify-between text-xs font-bold">
+            <span className="text-[#667085]">Capaian Harian</span>
+            <span className="text-amber-600">{todayStudyPercent}%</span>
+          </div>
+          <div className="w-full bg-[#EAECF0] h-3 rounded-full overflow-hidden">
+            <div
+              className="bg-gradient-to-r from-amber-500 to-orange-500 h-full rounded-full transition-all duration-500"
+              style={{ width: `${todayStudyPercent}%` }}
+            />
           </div>
         </div>
       </section>
 
       {/* ========================================================
-          2. MAU BELAJAR APA HARI INI? (6 KATEGORI UTAMA ANAK)
+          3. TUGAS YANG PERLU DIKERJAKAN 📝 (REAL DATABASE ASSIGNMENTS)
+          ======================================================== */}
+      {pendingAssignments.length > 0 && (
+        <section className="space-y-3">
+          <div className="flex items-center justify-between px-1">
+            <div className="flex items-center gap-2">
+              <h2 className="text-sm sm:text-base font-extrabold text-[#111827] flex items-center gap-1.5">
+                <FileText className="w-4 h-4 text-blue-600" />
+                <span>Tugas yang Perlu Dikerjakan</span>
+              </h2>
+              <span className="px-2 py-0.5 rounded-full text-[11px] font-black bg-amber-100 text-amber-900">
+                {pendingAssignments.length} Tugas
+              </span>
+            </div>
+
+            <button
+              onClick={() => setActiveTab("tugas")}
+              className="text-xs font-bold text-[#1557D6] hover:underline flex items-center gap-0.5 cursor-pointer"
+            >
+              <span>Lihat Semua</span>
+              <ChevronRight className="w-3.5 h-3.5" />
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+            {pendingAssignments.map((asg) => (
+              <div
+                key={asg.id}
+                onClick={() => setActiveTab("tugas")}
+                className="p-4 rounded-2xl bg-white border border-[#E7EAF0] hover:border-blue-300 hover:shadow-xs transition-all cursor-pointer flex flex-col justify-between space-y-3 group"
+              >
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between">
+                    <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-blue-50 text-blue-700">
+                      {asg.subject}
+                    </span>
+                    <span className="text-[10px] text-amber-700 font-bold bg-amber-50 px-2 py-0.5 rounded-md">
+                      Tenggat: {asg.due_date || asg.deadline || "Besok"}
+                    </span>
+                  </div>
+                  <h4 className="text-xs sm:text-sm font-bold text-[#172033] group-hover:text-[#1557D6] transition-colors line-clamp-2">
+                    {asg.title}
+                  </h4>
+                  <p className="text-[11px] text-[#667085] line-clamp-1">
+                    Guru: {asg.teacher_name}
+                  </p>
+                </div>
+
+                <div className="pt-2 border-t border-[#F2F4F7] flex items-center justify-between text-xs">
+                  <span className="text-[#667085] font-semibold">Max: {asg.max_score || 100}</span>
+                  <span className="font-bold text-[#1557D6] group-hover:translate-x-0.5 transition-transform flex items-center gap-0.5">
+                    Kerjakan ➔
+                  </span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* ========================================================
+          4. MAU BELAJAR APA HARI INI? (6 KATEGORI UTAMA)
           ======================================================== */}
       <section>
         <div className="flex items-center justify-between mb-3 px-1">
@@ -248,116 +406,7 @@ export const StudentDashboard: React.FC = () => {
       </section>
 
       {/* ========================================================
-          3. BELAJAR LEBIH CEPAT ⚡ (QUICK ACCESS 4 FITUR)
-          ======================================================== */}
-      <section>
-        <div className="flex items-center justify-between mb-3 px-1">
-          <h2 className="text-sm sm:text-base font-extrabold text-[#111827] flex items-center gap-1.5">
-            <span>Belajar Lebih Cepat ⚡</span>
-          </h2>
-        </div>
-
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          {/* Latihan Soal */}
-          <button
-            onClick={() => setIsChallengeModalOpen(true)}
-            className="p-4 rounded-2xl bg-white hover:bg-emerald-50/40 border border-[#E5E7EB] hover:border-emerald-300 flex flex-col items-center text-center transition-all shadow-2xs group cursor-pointer"
-          >
-            <div className="w-12 h-12 rounded-xl bg-emerald-50 flex items-center justify-center mb-2 group-hover:scale-105 transition-transform">
-              <IconLatihanSoal3D className="w-8 h-8" />
-            </div>
-            <div className="text-xs sm:text-sm font-bold text-[#111827] group-hover:text-emerald-700 transition-colors">
-              Latihan Soal
-            </div>
-            <div className="text-[10px] text-[#6B7280] mt-0.5">Kuis kilat</div>
-          </button>
-
-          {/* Materi */}
-          <button
-            onClick={() => {
-              setActiveSubject(null);
-              setActiveTab("belajar");
-            }}
-            className="p-4 rounded-2xl bg-white hover:bg-blue-50/40 border border-[#E5E7EB] hover:border-blue-300 flex flex-col items-center text-center transition-all shadow-2xs group cursor-pointer"
-          >
-            <div className="w-12 h-12 rounded-xl bg-blue-50 flex items-center justify-center mb-2 group-hover:scale-105 transition-transform">
-              <IconMateri3D className="w-8 h-8" />
-            </div>
-            <div className="text-xs sm:text-sm font-bold text-[#111827] group-hover:text-[#1557D6] transition-colors">
-              Materi
-            </div>
-            <div className="text-[10px] text-[#6B7280] mt-0.5">Rangkuman</div>
-          </button>
-
-          {/* Kuis */}
-          <button
-            onClick={() => setIsChallengeModalOpen(true)}
-            className="p-4 rounded-2xl bg-white hover:bg-amber-50/40 border border-[#E5E7EB] hover:border-amber-300 flex flex-col items-center text-center transition-all shadow-2xs group cursor-pointer"
-          >
-            <div className="w-12 h-12 rounded-xl bg-amber-50 flex items-center justify-center mb-2 group-hover:scale-105 transition-transform">
-              <IconKuis3D className="w-8 h-8" />
-            </div>
-            <div className="text-xs sm:text-sm font-bold text-[#111827] group-hover:text-amber-700 transition-colors">
-              Kuis
-            </div>
-            <div className="text-[10px] text-[#6B7280] mt-0.5">Uji instan</div>
-          </button>
-
-          {/* Ujian */}
-          <button
-            onClick={() => {
-              setActiveTab("belajar");
-              showToast("Modul Ujian & Simulasi Nilai siap dikerjakan!");
-            }}
-            className="p-4 rounded-2xl bg-white hover:bg-purple-50/40 border border-[#E5E7EB] hover:border-purple-300 flex flex-col items-center text-center transition-all shadow-2xs group cursor-pointer"
-          >
-            <div className="w-12 h-12 rounded-xl bg-purple-50 flex items-center justify-center mb-2 group-hover:scale-105 transition-transform">
-              <IconUjian3D className="w-8 h-8" />
-            </div>
-            <div className="text-xs sm:text-sm font-bold text-[#111827] group-hover:text-[#6C4CE8] transition-colors">
-              Ujian
-            </div>
-            <div className="text-[10px] text-[#6B7280] mt-0.5">Simulasi nilai</div>
-          </button>
-        </div>
-      </section>
-
-      {/* ========================================================
-          4. MENTOR AI FEATURED BANNER (PURPLE WITH COMPACT 3D ROBOT MASCOT ON RIGHT)
-          ======================================================== */}
-      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-[#9333EA] via-[#8B5CF6] to-[#A855F7] text-white p-5 sm:p-6 shadow-sm">
-        {/* Ambient backdrop sparkle lights */}
-        <div className="absolute right-24 top-0 w-32 h-32 rounded-full bg-white/10 blur-xl pointer-events-none" />
-
-        <div className="relative z-10 flex flex-row items-center justify-between gap-4">
-          <div className="flex-1 max-w-lg">
-            <h3 className="text-base sm:text-lg font-bold flex items-center gap-1.5">
-              <span>✨ Mentor AI</span>
-            </h3>
-            <p className="text-xs sm:text-sm text-white/95 mt-1 mb-3.5 leading-relaxed font-normal">
-              Masih bingung dengan pelajaranmu?
-              <br />
-              Tanyakan kepada Mentor AI dan dapatkan penjelasan interaktif.
-            </p>
-
-            <button
-              onClick={() => setActiveTab("mentor_ai")}
-              className="inline-flex items-center justify-center gap-2 bg-white hover:bg-slate-50 text-[#7E22CE] px-4.5 py-2 rounded-full text-xs sm:text-sm font-bold shadow-md shadow-black/10 transition-all active:scale-98 cursor-pointer"
-            >
-              <span>Tanya Mentor</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </button>
-          </div>
-
-          {/* Compact 3D Cute AI Robot Mascot on the Right Side */}
-          <div className="shrink-0 flex items-center justify-center">
-            <MentorAIRobot3DIllustration className="w-16 h-16 sm:w-20 sm:h-20" />
-          </div>
-        </div>
-      </section>
-
-      {/* ========================================================
-          5. TWO-COLUMN: TANTANGAN HARIAN & PROGRESS MINGGUAN
+          5. TWO-COLUMN: TANTANGAN HARIAN & STREAK MINGGUAN
           ======================================================== */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {/* Left: Tantangan Hari Ini 🔥 */}
@@ -448,7 +497,7 @@ export const StudentDashboard: React.FC = () => {
                 Progress Belajar Hari Ini
               </h3>
               <span className="text-xs font-extrabold text-[#2563EB]">
-                {studentProfile.today_study_minutes} / {studentProfile.study_target_minutes} menit
+                {studentProfile.today_study_minutes} / {studentProfile.study_target_minutes || 45} menit
               </span>
             </div>
 
@@ -459,7 +508,9 @@ export const StudentDashboard: React.FC = () => {
                 style={{
                   width: `${Math.min(
                     100,
-                    (studentProfile.today_study_minutes / studentProfile.study_target_minutes) * 100
+                    ((studentProfile.today_study_minutes || 0) /
+                      (studentProfile.study_target_minutes || 45)) *
+                      100
                   )}%`,
                 }}
               />
@@ -470,7 +521,7 @@ export const StudentDashboard: React.FC = () => {
               <div className="text-[11px] font-bold text-slate-500 mb-2 flex items-center justify-between">
                 <span>Streak Minggu Ini 🔥</span>
                 <span className="text-orange-600 font-extrabold">
-                  {studentProfile.streak} Hari Beruntun
+                  {studentProfile.streak || 5} Hari Beruntun
                 </span>
               </div>
               <div className="grid grid-cols-7 gap-1.5">
@@ -495,7 +546,6 @@ export const StudentDashboard: React.FC = () => {
 
           {/* 3 Mini Stat Cards */}
           <div className="grid grid-cols-3 gap-2">
-            {/* 1. XP Hari Ini */}
             <div className="p-2.5 rounded-2xl bg-slate-50 border border-slate-100 flex flex-col items-center text-center">
               <div className="w-6 h-6 rounded-md bg-blue-500 text-white flex items-center justify-center text-xs mb-1">
                 ⚡
@@ -504,16 +554,14 @@ export const StudentDashboard: React.FC = () => {
               <div className="text-xs font-black text-[#111827]">{studentProfile.xp} XP</div>
             </div>
 
-            {/* 2. Streak */}
             <div className="p-2.5 rounded-2xl bg-slate-50 border border-slate-100 flex flex-col items-center text-center">
               <div className="w-6 h-6 rounded-md bg-orange-500 text-white flex items-center justify-center text-xs mb-1">
                 🔥
               </div>
               <div className="text-[9px] text-[#6B7280]">Streak</div>
-              <div className="text-xs font-black text-[#111827]">{studentProfile.streak} Hari</div>
+              <div className="text-xs font-black text-[#111827]">{studentProfile.streak || 5} Hari</div>
             </div>
 
-            {/* 3. Level */}
             <div className="p-2.5 rounded-2xl bg-slate-50 border border-slate-100 flex flex-col items-center text-center">
               <div className="w-6 h-6 rounded-md bg-purple-500 text-white flex items-center justify-center text-xs mb-1">
                 🏆
@@ -526,7 +574,7 @@ export const StudentDashboard: React.FC = () => {
       </div>
 
       {/* ========================================================
-          6. PENCAPAIAN TERBARU (BADGES)
+          8. PENCAPAIAN TERBARU (BADGES)
           ======================================================== */}
       <section>
         <div className="flex items-center justify-between mb-3 px-1">
@@ -577,4 +625,3 @@ export const StudentDashboard: React.FC = () => {
     </div>
   );
 };
-

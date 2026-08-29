@@ -225,6 +225,11 @@ interface AppContextType {
   addXP: (amount: number) => void;
   markChapterComplete: (chapterId: string) => void;
 
+  // Student Learning Actions
+  submitAssignment: (assignmentId: string, answerText: string, fileUrl?: string) => void;
+  recordQuizScore: (quizId: string, quizTitle: string, score: number, totalQuestions: number, correctCount: number, wrongCount: number, timeSpentSeconds: number) => void;
+  addStudyMinutes: (minutes: number) => void;
+
   // Subscription & Trial
   subscription: Subscription;
   trialDaysRemaining: number;
@@ -1084,6 +1089,119 @@ export const AppContextProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     showToast("🎉 Bab Selesai! +100 XP");
   };
 
+  const submitAssignment = (assignmentId: string, answerText: string, fileUrl?: string) => {
+    const targetAsg = assignments.find((a) => a.id === assignmentId);
+    const existingIndex = submissions.findIndex(
+      (s) => s.assignment_id === assignmentId && (s.student_id === currentUser.id || s.student_name === currentUser.full_name)
+    );
+
+    const submissionTime = new Date().toISOString();
+
+    if (existingIndex >= 0) {
+      setSubmissions((prev) =>
+        prev.map((sub, idx) =>
+          idx === existingIndex
+            ? {
+                ...sub,
+                notes: answerText,
+                file_url: fileUrl || sub.file_url,
+                submitted_at: submissionTime,
+                status: "Belum Dinilai",
+              }
+            : sub
+        )
+      );
+    } else {
+      const newSub: StudentSubmission = {
+        id: `sub_${Date.now()}`,
+        assignment_id: assignmentId,
+        assignment_title: targetAsg?.title || "Tugas",
+        student_id: currentUser.id,
+        student_name: currentUser.full_name || "Siswa ARVORA",
+        student_nisn: "0089234812",
+        class_id: targetAsg?.class_id || "cls_smp_8a",
+        class_name: targetAsg?.class_name || "Kelas 8-A",
+        submitted_at: submissionTime,
+        notes: answerText,
+        file_url: fileUrl,
+        score: undefined,
+        max_score: targetAsg?.max_score || 100,
+        status: "Belum Dinilai",
+      };
+      setSubmissions((prev) => [newSub, ...prev]);
+
+      // Update assignment submitted count
+      if (targetAsg) {
+        setAssignments((prev) =>
+          prev.map((a) =>
+            a.id === assignmentId ? { ...a, submitted_count: (a.submitted_count || 0) + 1 } : a
+          )
+        );
+      }
+    }
+
+    addXP(50);
+    setInAppNotifications((prev) => [
+      {
+        id: `notif_sub_${Date.now()}`,
+        title: "📝 Tugas Berhasil Dikumpulkan",
+        message: `Tugas "${targetAsg?.title || "Mata Pelajaran"}" telah berhasil kamu kirimkan ke guru.`,
+        type: "reminder",
+        read: false,
+        timestamp: "Baru saja",
+        icon: "📝",
+      },
+      ...prev,
+    ]);
+
+    showToast("✓ Tugas berhasil dikumpulkan ke guru! +50 XP");
+  };
+
+  const recordQuizScore = (
+    quizId: string,
+    quizTitle: string,
+    score: number,
+    totalQuestions: number,
+    correctCount: number,
+    wrongCount: number,
+    timeSpentSeconds: number
+  ) => {
+    const earnedXP = Math.round(score * 1.5);
+    addXP(earnedXP);
+
+    setStudentProfile((prev) => {
+      const nextSolved = prev.today_questions_solved + totalQuestions;
+      const nextStudyMins = prev.today_study_minutes + Math.ceil(timeSpentSeconds / 60);
+      return {
+        ...prev,
+        today_questions_solved: nextSolved,
+        today_study_minutes: nextStudyMins,
+      };
+    });
+
+    setInAppNotifications((prev) => [
+      {
+        id: `notif_qz_${Date.now()}`,
+        title: score >= 75 ? "🌟 Nilai Kuis Memuaskan!" : "✍️ Kuis Selesai Dikerjakan",
+        message: `Kamu menyelesaikan "${quizTitle}" dengan nilai ${score}/100 (${correctCount}/${totalQuestions} benar).`,
+        type: score >= 75 ? "badge" : "reminder",
+        read: false,
+        timestamp: "Baru saja",
+        icon: score >= 75 ? "🌟" : "✍️",
+      },
+      ...prev,
+    ]);
+
+    showToast(`✓ Kuis selesai! Nilai: ${score}/100 (+${earnedXP} XP)`);
+  };
+
+  const addStudyMinutes = (minutes: number) => {
+    setStudentProfile((prev) => ({
+      ...prev,
+      today_study_minutes: prev.today_study_minutes + minutes,
+    }));
+  };
+
   const setRole = (newRole: UserRole) => {
     setCurrentUser((prev) => {
       const updated: User = {
@@ -1235,6 +1353,9 @@ export const AppContextProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         unlockBadge,
         addXP,
         markChapterComplete,
+        submitAssignment,
+        recordQuizScore,
+        addStudyMinutes,
         subscription,
         trialDaysRemaining,
         trialHoursRemaining,
