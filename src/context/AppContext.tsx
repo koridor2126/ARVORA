@@ -31,9 +31,16 @@ import {
   UserVerificationItem,
   PlatformRegisteredSchool,
   PlatformAuditLog,
+  PaymentTransaction,
+  PaymentSettings,
+  PlatformSystemSettings,
+  AISystemSettings,
+  PlatformSupportTicket,
+  PlatformModerationItem,
 } from "../types";
 import {
   INITIAL_USERS,
+  INITIAL_PLATFORM_USERS,
   INITIAL_STUDENT_PROFILES,
   INITIAL_TEACHER_PROFILE,
   INITIAL_PARENT_PROFILE,
@@ -50,6 +57,11 @@ import {
 } from "../data/mockData";
 import { INITIAL_RESUME_STATE } from "../data/curriculumData";
 import {
+  DEFAULT_PAYMENT_SETTINGS,
+  DEFAULT_PLATFORM_SETTINGS,
+  DEFAULT_AI_SETTINGS,
+} from "../data/productionData";
+import {
   ECOSYSTEM_SCHOOL,
   ECOSYSTEM_CLASSES,
   ECOSYSTEM_STUDENTS,
@@ -64,6 +76,7 @@ import {
   ECOSYSTEM_VERIFICATIONS,
   ECOSYSTEM_PLATFORM_SCHOOLS,
   ECOSYSTEM_AUDIT_LOGS,
+  ECOSYSTEM_PAYMENT_TRANSACTIONS,
 } from "../data/ecosystemData";
 
 export type ScreenState = "splash" | "onboarding" | "auth" | "setup_student" | "main";
@@ -92,6 +105,15 @@ const STORAGE_KEYS = {
   BADGES: "arvora_prod_badges",
   BOOKMARKS: "arvora_prod_bookmarks",
   RESUME: "arvora_prod_resume",
+  PAYMENT_SETTINGS: "arvora_prod_payment_settings",
+  PAYMENT_TRANSACTIONS: "arvora_prod_payment_transactions",
+  SUBSCRIPTION: "arvora_prod_subscription",
+  USERS_LIST: "arvora_prod_users_list",
+  PLATFORM_SETTINGS: "arvora_prod_platform_settings",
+  AI_SETTINGS: "arvora_prod_ai_settings",
+  SUPPORT_TICKETS: "arvora_prod_support_tickets",
+  MODERATION_ITEMS: "arvora_prod_moderation_items",
+  SUPER_ADMIN_ACTIVE_TAB: "arvora_prod_super_admin_tab",
 };
 
 interface AppContextType {
@@ -108,6 +130,25 @@ interface AppContextType {
   hasCompletedOnboarding: boolean;
   setHasCompletedOnboarding: (val: boolean) => void;
   logout: () => void;
+
+  // Super Admin Platform State & Control
+  usersList: User[];
+  addUser: (u: Omit<User, "id" | "created_at" | "updated_at">) => void;
+  updateUser: (id: string, updates: Partial<User>) => void;
+  updateUserStatus: (id: string, status: "active" | "inactive" | "suspended") => void;
+  updateUserRole: (id: string, newRole: UserRole) => void;
+  deleteUser: (id: string) => void;
+  platformSettings: PlatformSystemSettings;
+  updatePlatformSettings: (updates: Partial<PlatformSystemSettings>) => void;
+  aiSettings: AISystemSettings;
+  updateAISettings: (updates: Partial<AISystemSettings>) => void;
+  supportTickets: PlatformSupportTicket[];
+  createSupportTicket: (ticket: Omit<PlatformSupportTicket, "id" | "created_at">) => void;
+  updateSupportTicket: (id: string, updates: Partial<PlatformSupportTicket>) => void;
+  moderationItems: PlatformModerationItem[];
+  updateModerationItem: (id: string, updates: Partial<PlatformModerationItem>) => void;
+  superAdminActiveTab: string;
+  setSuperAdminActiveTab: (tab: string) => void;
 
   // Student Profile & Level
   studentProfile: StudentProfile;
@@ -230,14 +271,28 @@ interface AppContextType {
   recordQuizScore: (quizId: string, quizTitle: string, score: number, totalQuestions: number, correctCount: number, wrongCount: number, timeSpentSeconds: number) => void;
   addStudyMinutes: (minutes: number) => void;
 
-  // Subscription & Trial
+  // Subscription, Trial & Manual Payment Verification
   subscription: Subscription;
   trialDaysRemaining: number;
   trialHoursRemaining: number;
   isUpgradeModalOpen: boolean;
   setIsUpgradeModalOpen: (open: boolean) => void;
-  isRoleSwitcherOpen: boolean;
-  setIsRoleSwitcherOpen: (open: boolean) => void;
+  paymentSettings: PaymentSettings;
+  paymentTransactions: PaymentTransaction[];
+  submitPaymentProof: (data: {
+    plan_id: string;
+    plan_name: string;
+    amount: number;
+    bank_sender_name: string;
+    bank_sender_account?: string;
+    transfer_date: string;
+    proof_image_url: string;
+    notes?: string;
+    duration_months: number;
+  }) => Promise<{ success: boolean; transaction_id: string; message: string }>;
+  approvePayment: (transactionId: string) => void;
+  rejectPayment: (transactionId: string, reason: string) => void;
+  updatePaymentSettings: (settings: Partial<PaymentSettings>) => void;
 
   // Active Screen Navigation (for single SPA experience)
   activeTab: string;
@@ -252,6 +307,8 @@ interface AppContextType {
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
 
+export const SUPER_ADMIN_EMAIL = "id.koridorbandung@gmail.com";
+
 export const AppContextProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   // Flow screen
   const [currentScreen, setCurrentScreen] = useState<ScreenState>("splash");
@@ -260,7 +317,17 @@ export const AppContextProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   const [currentUser, setCurrentUser] = useState<User>(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEYS.USER);
-      if (saved) return JSON.parse(saved);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (parsed.email === SUPER_ADMIN_EMAIL) {
+          return { ...parsed, role: "super_admin" as UserRole };
+        }
+        if (parsed.role === "super_admin" && parsed.email !== SUPER_ADMIN_EMAIL) {
+          // Prevent client-side role privilege escalation
+          return { ...parsed, role: "siswa" as UserRole };
+        }
+        return parsed;
+      }
     } catch (e) {}
     return INITIAL_USERS.default_user;
   });
@@ -277,6 +344,55 @@ export const AppContextProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       return localStorage.getItem(STORAGE_KEYS.ONBOARDING) === "true";
     } catch (e) {}
     return false;
+  });
+
+  // Super Admin Platform State
+  const [usersList, setUsersList] = useState<User[]>(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEYS.USERS_LIST);
+      if (saved) return JSON.parse(saved);
+    } catch (e) {}
+    return INITIAL_PLATFORM_USERS;
+  });
+
+  const [platformSettings, setPlatformSettings] = useState<PlatformSystemSettings>(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEYS.PLATFORM_SETTINGS);
+      if (saved) return JSON.parse(saved);
+    } catch (e) {}
+    return DEFAULT_PLATFORM_SETTINGS;
+  });
+
+  const [aiSettings, setAiSettings] = useState<AISystemSettings>(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEYS.AI_SETTINGS);
+      if (saved) return JSON.parse(saved);
+    } catch (e) {}
+    return DEFAULT_AI_SETTINGS;
+  });
+
+  const [supportTickets, setSupportTickets] = useState<PlatformSupportTicket[]>(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEYS.SUPPORT_TICKETS);
+      if (saved) return JSON.parse(saved);
+    } catch (e) {}
+    return [];
+  });
+
+  const [moderationItems, setModerationItems] = useState<PlatformModerationItem[]>(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEYS.MODERATION_ITEMS);
+      if (saved) return JSON.parse(saved);
+    } catch (e) {}
+    return [];
+  });
+
+  const [superAdminActiveTab, setSuperAdminActiveTab] = useState<string>(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEYS.SUPER_ADMIN_ACTIVE_TAB);
+      if (saved) return saved;
+    } catch (e) {}
+    return "overview";
   });
 
   // Active Student Profile
@@ -438,8 +554,35 @@ export const AppContextProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       localStorage.setItem(STORAGE_KEYS.VERIFICATIONS, JSON.stringify(verifications));
       localStorage.setItem(STORAGE_KEYS.PLATFORM_SCHOOLS, JSON.stringify(platformSchools));
       localStorage.setItem(STORAGE_KEYS.AUDIT_LOGS, JSON.stringify(auditLogs));
+      localStorage.setItem(STORAGE_KEYS.USERS_LIST, JSON.stringify(usersList));
+      localStorage.setItem(STORAGE_KEYS.PLATFORM_SETTINGS, JSON.stringify(platformSettings));
+      localStorage.setItem(STORAGE_KEYS.AI_SETTINGS, JSON.stringify(aiSettings));
+      localStorage.setItem(STORAGE_KEYS.SUPPORT_TICKETS, JSON.stringify(supportTickets));
+      localStorage.setItem(STORAGE_KEYS.MODERATION_ITEMS, JSON.stringify(moderationItems));
+      localStorage.setItem(STORAGE_KEYS.SUPER_ADMIN_ACTIVE_TAB, superAdminActiveTab);
     } catch (e) {}
-  }, [school, classes, students, assignments, quizzesExams, announcements, parentLinks, teacherModules, tuDocs, staffMembers, submissions, verifications, platformSchools, auditLogs]);
+  }, [
+    school,
+    classes,
+    students,
+    assignments,
+    quizzesExams,
+    announcements,
+    parentLinks,
+    teacherModules,
+    tuDocs,
+    staffMembers,
+    submissions,
+    verifications,
+    platformSchools,
+    auditLogs,
+    usersList,
+    platformSettings,
+    aiSettings,
+    supportTickets,
+    moderationItems,
+    superAdminActiveTab,
+  ]);
 
 
   // Ecosystem Methods
@@ -903,15 +1046,46 @@ export const AppContextProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     return INITIAL_BADGES;
   });
 
-  // Subscription state
-  const [subscription] = useState<Subscription>(INITIAL_SUBSCRIPTION);
+  // Subscription & Manual Payment State
+  const [paymentSettings, setPaymentSettings] = useState<PaymentSettings>(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEYS.PAYMENT_SETTINGS);
+      if (saved) return JSON.parse(saved);
+    } catch (e) {}
+    return DEFAULT_PAYMENT_SETTINGS;
+  });
+
+  const [paymentTransactions, setPaymentTransactions] = useState<PaymentTransaction[]>(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEYS.PAYMENT_TRANSACTIONS);
+      if (saved) return JSON.parse(saved);
+    } catch (e) {}
+    return ECOSYSTEM_PAYMENT_TRANSACTIONS;
+  });
+
+  const [subscription, setSubscription] = useState<Subscription>(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEYS.SUBSCRIPTION);
+      if (saved) return JSON.parse(saved);
+    } catch (e) {}
+    return INITIAL_SUBSCRIPTION;
+  });
+
   const [isUpgradeModalOpen, setIsUpgradeModalOpen] = useState<boolean>(false);
-  const [isRoleSwitcherOpen, setIsRoleSwitcherOpen] = useState<boolean>(false);
 
   // UI Navigation
   const [activeTab, setActiveTab] = useState<string>("beranda");
   const [subScreen, setSubScreen] = useState<string | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+
+  // Persistence for payment & subscription
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEYS.PAYMENT_SETTINGS, JSON.stringify(paymentSettings));
+      localStorage.setItem(STORAGE_KEYS.PAYMENT_TRANSACTIONS, JSON.stringify(paymentTransactions));
+      localStorage.setItem(STORAGE_KEYS.SUBSCRIPTION, JSON.stringify(subscription));
+    } catch (e) {}
+  }, [paymentSettings, paymentTransactions, subscription]);
 
   // Calculate Trial Countdown (72h / 3 days)
   const [trialDaysRemaining, setTrialDaysRemaining] = useState<number>(3);
@@ -1240,6 +1414,374 @@ export const AppContextProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     });
   };
 
+  // Manual Payment Verification & Subscription Handlers
+  const submitPaymentProof = async (data: {
+    plan_id: string;
+    plan_name: string;
+    amount: number;
+    bank_sender_name: string;
+    bank_sender_account?: string;
+    transfer_date: string;
+    proof_image_url: string;
+    notes?: string;
+    duration_months: number;
+  }): Promise<{ success: boolean; transaction_id: string; message: string }> => {
+    const txId = `tx_pay_${Date.now()}`;
+    const newTransaction: PaymentTransaction = {
+      id: txId,
+      user_id: currentUser.id,
+      user_name: currentUser.full_name,
+      user_email: currentUser.email,
+      user_role: currentUser.role,
+      plan_id: data.plan_id,
+      plan_name: data.plan_name,
+      amount: data.amount,
+      amount_formatted: `Rp ${data.amount.toLocaleString("id-ID")}`,
+      bank_sender_name: data.bank_sender_name,
+      bank_sender_account: data.bank_sender_account,
+      bank_destination: paymentSettings.bank_name,
+      transfer_date: data.transfer_date,
+      proof_image_url: data.proof_image_url,
+      notes: data.notes,
+      status: "PENDING_VERIFICATION",
+      created_at: new Date().toISOString(),
+      duration_months: data.duration_months,
+    };
+
+    setPaymentTransactions((prev) => [newTransaction, ...prev]);
+
+    setSubscription((prev) => ({
+      ...prev,
+      payment_status: "PENDING_VERIFICATION",
+      latest_transaction_id: txId,
+      active_plan_name: data.plan_name,
+      rejection_reason: undefined,
+    }));
+
+    setInAppNotifications((prev) => [
+      {
+        id: `notif_pay_${Date.now()}`,
+        title: "⏳ Bukti Pembayaran Dikirim",
+        message: `Bukti transfer Anda untuk ${data.plan_name} (${newTransaction.amount_formatted}) telah diterima dan sedang diverifikasi Admin ARVORA.`,
+        type: "reminder",
+        read: false,
+        timestamp: "Baru saja",
+        icon: "⏳",
+      },
+      ...prev,
+    ]);
+
+    addAuditLog({
+      actor_name: currentUser.full_name,
+      actor_role: currentUser.role,
+      action: "SUBMIT_PAYMENT_PROOF",
+      target: `${data.plan_name} (ID: ${txId})`,
+      ip_address: "127.0.0.1",
+      status: "WARNING",
+    });
+
+    showToast("✓ Bukti transfer berhasil diunggah! Menunggu verifikasi Admin.");
+    return { success: true, transaction_id: txId, message: "Bukti transfer berhasil dikirim." };
+  };
+
+  const approvePayment = (transactionId: string) => {
+    const tx = paymentTransactions.find((t) => t.id === transactionId);
+    if (!tx) return;
+
+    const durationMonths = tx.duration_months || 1;
+    const now = new Date();
+    const expiresDate = new Date(now.getTime() + durationMonths * 30 * 24 * 60 * 60 * 1000);
+    const expiresIso = expiresDate.toISOString();
+
+    setPaymentTransactions((prev) =>
+      prev.map((t) =>
+        t.id === transactionId
+          ? {
+              ...t,
+              status: "APPROVED",
+              reviewed_by: currentUser.full_name || "Admin ARVORA",
+              reviewed_at: new Date().toISOString(),
+            }
+          : t
+      )
+    );
+
+    // Update active subscription for the target user
+    setSubscription((prev) => {
+      if (prev.user_id === tx.user_id || currentUser.id === tx.user_id) {
+        return {
+          ...prev,
+          subscription_status: "premium",
+          plan: "premium_monthly",
+          premium_until: expiresIso,
+          payment_status: "APPROVED",
+          active_plan_name: tx.plan_name,
+          rejection_reason: undefined,
+        };
+      }
+      return prev;
+    });
+
+    setInAppNotifications((prev) => [
+      {
+        id: `notif_appr_${Date.now()}`,
+        title: "🎉 Pembayaran Terverifikasi!",
+        message: `Selamat! Pembayaran langganan ${tx.plan_name} telah disetujui. Akun Premium Anda aktif hingga ${expiresDate.toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" })}.`,
+        type: "badge",
+        read: false,
+        timestamp: "Baru saja",
+        icon: "👑",
+      },
+      ...prev,
+    ]);
+
+    addAuditLog({
+      actor_name: currentUser.full_name,
+      actor_role: currentUser.role,
+      action: "APPROVE_PAYMENT",
+      target: `User: ${tx.user_name} (${tx.user_email}) - Plan: ${tx.plan_name}`,
+      ip_address: "127.0.0.1",
+      status: "SUCCESS",
+    });
+
+    showToast(`✓ Pembayaran ${tx.user_name} (${tx.plan_name}) berhasil disetujui.`);
+  };
+
+  const rejectPayment = (transactionId: string, reason: string) => {
+    const tx = paymentTransactions.find((t) => t.id === transactionId);
+    if (!tx) return;
+
+    const finalReason = reason.trim() || "Bukti transfer tidak memenuhi kriteria verifikasi.";
+
+    setPaymentTransactions((prev) =>
+      prev.map((t) =>
+        t.id === transactionId
+          ? {
+              ...t,
+              status: "REJECTED",
+              rejection_reason: finalReason,
+              reviewed_by: currentUser.full_name || "Admin ARVORA",
+              reviewed_at: new Date().toISOString(),
+            }
+          : t
+      )
+    );
+
+    setSubscription((prev) => {
+      if (prev.user_id === tx.user_id || currentUser.id === tx.user_id) {
+        return {
+          ...prev,
+          payment_status: "REJECTED",
+          rejection_reason: finalReason,
+        };
+      }
+      return prev;
+    });
+
+    setInAppNotifications((prev) => [
+      {
+        id: `notif_rej_${Date.now()}`,
+        title: "❌ Verifikasi Pembayaran Ditolak",
+        message: `Verifikasi pembayaran ${tx.plan_name} ditolak. Alasan: "${finalReason}". Silakan unggah bukti baru.`,
+        type: "reminder",
+        read: false,
+        timestamp: "Baru saja",
+        icon: "⚠️",
+      },
+      ...prev,
+    ]);
+
+    addAuditLog({
+      actor_name: currentUser.full_name,
+      actor_role: currentUser.role,
+      action: "REJECT_PAYMENT",
+      target: `User: ${tx.user_name} (${tx.user_email}) - Alasan: ${finalReason}`,
+      ip_address: "127.0.0.1",
+      status: "FAILED",
+    });
+
+    showToast(`Pembayaran ${tx.user_name} telah ditolak.`);
+  };
+
+  const updatePaymentSettings = (settings: Partial<PaymentSettings>) => {
+    if (currentUser.role !== "super_admin") {
+      showToast("Hanya Super Admin yang berhak mengubah rekening dan biaya langganan.");
+      return;
+    }
+
+    setPaymentSettings((prev) => ({
+      ...prev,
+      ...settings,
+    }));
+
+    addAuditLog({
+      actor_name: currentUser.full_name,
+      actor_role: currentUser.role,
+      action: "UPDATE_PAYMENT_SETTINGS",
+      target: "Konfigurasi Rekening & Biaya Langganan",
+      ip_address: "127.0.0.1",
+      status: "SUCCESS",
+    });
+
+    showToast("✓ Pengaturan pembayaran berhasil diperbarui.");
+  };
+
+  // Super Admin Platform Methods
+  const addUser = (userData: Omit<User, "id" | "created_at" | "updated_at">) => {
+    const newUser: User = {
+      ...userData,
+      id: `usr_${Date.now()}`,
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    };
+    setUsersList((prev) => [newUser, ...prev]);
+    addAuditLog({
+      actor_name: currentUser.full_name,
+      actor_role: currentUser.role,
+      action: "CREATE_USER",
+      target: `User: ${newUser.full_name} (${newUser.email}) - Role: ${newUser.role}`,
+      ip_address: "127.0.0.1",
+      status: "SUCCESS",
+    });
+    showToast(`✓ Pengguna ${newUser.full_name} berhasil didaftarkan.`);
+  };
+
+  const updateUser = (userId: string, updates: Partial<User>) => {
+    setUsersList((prev) =>
+      prev.map((u) => (u.id === userId ? { ...u, ...updates, updated_at: new Date().toISOString() } : u))
+    );
+    if (currentUser.id === userId) {
+      setCurrentUser((prev) => ({ ...prev, ...updates, updated_at: new Date().toISOString() }));
+    }
+    addAuditLog({
+      actor_name: currentUser.full_name,
+      actor_role: currentUser.role,
+      action: "UPDATE_USER",
+      target: `User ID: ${userId}`,
+      ip_address: "127.0.0.1",
+      status: "SUCCESS",
+    });
+    showToast("✓ Data pengguna berhasil diperbarui.");
+  };
+
+  const updateUserStatus = (userId: string, status: "active" | "inactive" | "suspended") => {
+    setUsersList((prev) =>
+      prev.map((u) => (u.id === userId ? { ...u, status, updated_at: new Date().toISOString() } : u))
+    );
+    addAuditLog({
+      actor_name: currentUser.full_name,
+      actor_role: currentUser.role,
+      action: "UPDATE_USER_STATUS",
+      target: `User ID: ${userId} -> Status: ${status}`,
+      ip_address: "127.0.0.1",
+      status: "SUCCESS",
+    });
+    showToast(`✓ Status pengguna diubah menjadi ${status.toUpperCase()}.`);
+  };
+
+  const updateUserRole = (userId: string, newRole: UserRole) => {
+    setUsersList((prev) =>
+      prev.map((u) => (u.id === userId ? { ...u, role: newRole, updated_at: new Date().toISOString() } : u))
+    );
+    if (currentUser.id === userId) {
+      setCurrentUser((prev) => ({ ...prev, role: newRole, updated_at: new Date().toISOString() }));
+    }
+    addAuditLog({
+      actor_name: currentUser.full_name,
+      actor_role: currentUser.role,
+      action: "UPDATE_USER_ROLE",
+      target: `User ID: ${userId} -> Role: ${newRole}`,
+      ip_address: "127.0.0.1",
+      status: "WARNING",
+    });
+    showToast(`✓ Role pengguna diubah menjadi ${newRole.toUpperCase()}.`);
+  };
+
+  const deleteUser = (userId: string) => {
+    const target = usersList.find((u) => u.id === userId);
+    if (target?.email === SUPER_ADMIN_EMAIL) {
+      showToast("❌ Akun Super Admin Utama tidak dapat dihapus.");
+      return;
+    }
+    setUsersList((prev) => prev.filter((u) => u.id !== userId));
+    addAuditLog({
+      actor_name: currentUser.full_name,
+      actor_role: currentUser.role,
+      action: "DELETE_USER",
+      target: `User ID: ${userId} (${target?.full_name || "Unknown"})`,
+      ip_address: "127.0.0.1",
+      status: "WARNING",
+    });
+    showToast("✓ Pengguna berhasil dihapus.");
+  };
+
+  const updatePlatformSettings = (updates: Partial<PlatformSystemSettings>) => {
+    setPlatformSettings((prev) => {
+      const next = {
+        ...prev,
+        ...updates,
+        updated_at: new Date().toISOString(),
+        updated_by: `${currentUser.full_name} (${currentUser.email})`,
+      };
+      try {
+        localStorage.setItem(STORAGE_KEYS.PLATFORM_SETTINGS, JSON.stringify(next));
+      } catch (e) {}
+      return next;
+    });
+    addAuditLog({
+      actor_name: currentUser.full_name,
+      actor_role: currentUser.role,
+      action: "UPDATE_PLATFORM_SETTINGS",
+      target: "Platform System Configuration",
+      ip_address: "127.0.0.1",
+      status: "SUCCESS",
+    });
+    showToast("✓ Pengaturan platform berhasil disimpan.");
+  };
+
+  const updateAISettings = (updates: Partial<AISystemSettings>) => {
+    setAiSettings((prev) => {
+      const next = { ...prev, ...updates };
+      try {
+        localStorage.setItem(STORAGE_KEYS.AI_SETTINGS, JSON.stringify(next));
+      } catch (e) {}
+      return next;
+    });
+    addAuditLog({
+      actor_name: currentUser.full_name,
+      actor_role: currentUser.role,
+      action: "UPDATE_AI_SETTINGS",
+      target: "Mentor AI Model & Guardrails",
+      ip_address: "127.0.0.1",
+      status: "SUCCESS",
+    });
+    showToast("✓ Konfigurasi Mentor AI berhasil disimpan.");
+  };
+
+  const createSupportTicket = (ticket: Omit<PlatformSupportTicket, "id" | "created_at">) => {
+    const newTicket: PlatformSupportTicket = {
+      ...ticket,
+      id: `tkt_${Date.now()}`,
+      created_at: new Date().toISOString(),
+    };
+    setSupportTickets((prev) => [newTicket, ...prev]);
+    showToast("✓ Tiket bantuan berhasil dibuat.");
+  };
+
+  const updateSupportTicket = (id: string, updates: Partial<PlatformSupportTicket>) => {
+    setSupportTickets((prev) =>
+      prev.map((t) => (t.id === id ? { ...t, ...updates } : t))
+    );
+    showToast("✓ Tiket bantuan diperbarui.");
+  };
+
+  const updateModerationItem = (id: string, updates: Partial<PlatformModerationItem>) => {
+    setModerationItems((prev) =>
+      prev.map((m) => (m.id === id ? { ...m, ...updates } : m))
+    );
+    showToast("✓ Status moderasi diperbarui.");
+  };
+
   // Filter subjects strictly based on the active student's level
   const filteredSubjects = INITIAL_SUBJECTS.filter(
     (subj) => subj.education_level === studentProfile.education_level
@@ -1260,6 +1802,23 @@ export const AppContextProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         hasCompletedOnboarding,
         setHasCompletedOnboarding,
         logout,
+        usersList,
+        addUser,
+        updateUser,
+        updateUserStatus,
+        updateUserRole,
+        deleteUser,
+        platformSettings,
+        updatePlatformSettings,
+        aiSettings,
+        updateAISettings,
+        supportTickets,
+        createSupportTicket,
+        updateSupportTicket,
+        moderationItems,
+        updateModerationItem,
+        superAdminActiveTab,
+        setSuperAdminActiveTab,
         studentProfile,
         updateStudentProfile,
         setEducationLevel,
@@ -1361,8 +1920,12 @@ export const AppContextProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         trialHoursRemaining,
         isUpgradeModalOpen,
         setIsUpgradeModalOpen,
-        isRoleSwitcherOpen,
-        setIsRoleSwitcherOpen,
+        paymentSettings,
+        paymentTransactions,
+        submitPaymentProof,
+        approvePayment,
+        rejectPayment,
+        updatePaymentSettings,
         activeTab,
         setActiveTab,
         subScreen,

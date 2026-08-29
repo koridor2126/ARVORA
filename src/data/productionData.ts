@@ -14,7 +14,101 @@ import {
   Subscription,
   School,
   ResumeLearningState,
+  PaymentSettings,
+  PlatformSystemSettings,
+  AISystemSettings,
 } from "../types";
+
+const DEFAULT_PLANS = [
+  {
+    id: "plan_1m",
+    name: "Paket Bulanan (1 Bulan)",
+    duration_label: "1 Bulan",
+    duration_months: 1,
+    price: 49000,
+    price_formatted: "Rp 49.000",
+    badge: "Paling Laris",
+    is_popular: true,
+    features: [
+      "Akses materi kurikulum lengkap & video interaktif",
+      "Mentor AI Cerdas tanpa batas (Unlimited 24/7)",
+      "Bank ribuan soal latihan & pembahasan tuntas",
+      "Simulasi Ujian Sumatif (SAS/PTS) otomatis",
+      "Bebas iklan dan prioritas server cepat",
+    ],
+  },
+  {
+    id: "plan_3m",
+    name: "Paket Semester (3 Bulan)",
+    duration_label: "3 Bulan",
+    duration_months: 3,
+    price: 129000,
+    price_formatted: "Rp 129.000",
+    savings_text: "Hemat 15%",
+    discount_label: "Hemat 15%",
+    is_popular: false,
+    features: [
+      "Semua fitur Paket Bulanan",
+      "Akses bank soal ujian semester & try out prediktif",
+      "Laporan analitik penguasaan materi mingguan",
+      "Dukungan prioritas tim akademik ARVORA",
+    ],
+  },
+  {
+    id: "plan_6m",
+    name: "Paket Setengah Tahun (6 Bulan)",
+    duration_label: "6 Bulan",
+    duration_months: 6,
+    price: 249000,
+    price_formatted: "Rp 249.000",
+    savings_text: "Hemat 25%",
+    discount_label: "Hemat 25%",
+    is_popular: false,
+    features: [
+      "Semua fitur Paket 3 Bulan",
+      "Analisis mendalam kurikulum lengkap",
+      "Konsultasi PR khusus dengan Mentor AI",
+      "Rekap rapor bulanan untuk wali murid",
+    ],
+  },
+  {
+    id: "plan_1y",
+    name: "Paket Tahunan (1 Tahun)",
+    duration_label: "12 Bulan (1 Tahun)",
+    duration_months: 12,
+    price: 449000,
+    price_formatted: "Rp 449.000",
+    savings_text: "Hemat 35%",
+    discount_label: "Hemat 35%",
+    is_popular: false,
+    features: [
+      "Semua fitur Paket 6 Bulan selama 1 tahun penuh",
+      "Persiapan lengkap asesmen nasional & kelulusan",
+      "Sertifikat pencapaian kurikulum digital resmi",
+      "Garansi pembaruan modul materi Kurikulum Merdeka",
+    ],
+  },
+];
+
+export const DEFAULT_PAYMENT_SETTINGS: PaymentSettings = {
+  bank_name: "BCA (Bank Central Asia)",
+  account_number: "8830-1928-3721",
+  account_holder: "PT ARVORA EDUKASI NUSANTARA",
+  account_holder_name: "PT ARVORA EDUKASI NUSANTARA",
+  admin_whatsapp: "6281234567890",
+  whatsapp_number: "6281234567890",
+  whatsapp_message_template: "Halo Admin ARVORA, saya ingin konfirmasi verifikasi pembayaran manual langganan Premium dengan ID transaksi: {tx_id}",
+  instructions: [
+    "Transfer tepat sesuai nominal paket yang Anda pilih.",
+    "Gunakan ATM, Mobile Banking (m-BCA/Livin/BRImo), atau Internet Banking.",
+    "Pastikan nama rekening penerima adalah PT ARVORA EDUKASI NUSANTARA.",
+    "Simpan screenshot / foto struk bukti transfer yang jelas (tertera tanggal, nominal, dan nomor referensi).",
+    "Upload bukti transfer melalui form verifikasi di ARVORA.",
+    "Admin ARVORA akan memverifikasi dan mengaktifkan akun Premium Anda maksimal 1x24 jam kerja."
+  ],
+  plans: DEFAULT_PLANS,
+  available_plans: DEFAULT_PLANS,
+};
 
 export const PRODUCTION_DEFAULT_SCHOOL: School = {
   id: "sch_prod_1",
@@ -601,6 +695,7 @@ export const PRODUCTION_SUBSCRIPTION: Subscription = {
   trial_expires_at: new Date(Date.now() + 72 * 60 * 60 * 1000).toISOString(),
   subscription_status: "active_trial",
   trial_used: true,
+  payment_status: "NONE",
 };
 
 export const PRODUCTION_INITIAL_RESUME: ResumeLearningState = {
@@ -613,3 +708,34 @@ export const PRODUCTION_INITIAL_RESUME: ResumeLearningState = {
   progressPercentage: 0,
   lastAccessedTime: "Baru saja",
 };
+
+export const DEFAULT_PLATFORM_SETTINGS: PlatformSystemSettings = {
+  app_name: "ARVORA",
+  tagline: "Ekosistem Pendidikan Digital Masa Depan",
+  founder_name: "Arvin Erlangga",
+  logo_url: "/logo.svg",
+  splash_screen_enabled: true,
+  trial_duration_days: 3,
+  maintenance_mode: false,
+  contact_email: "id.koridorbandung@gmail.com",
+  contact_whatsapp: "6281234567890",
+  allow_self_registration: true,
+  enable_ai_mentor: true,
+  enable_payment_gateway: true,
+  updated_at: new Date().toISOString(),
+  updated_by: "Super Admin (id.koridorbandung@gmail.com)",
+};
+
+export const DEFAULT_AI_SETTINGS: AISystemSettings = {
+  primary_model: "gemini-2.5-flash",
+  fallback_model: "gemini-3.7-flash",
+  temperature: 0.7,
+  max_output_tokens: 2048,
+  rate_limit_rpm: 60,
+  safety_guardrails: true,
+  daily_token_quota_per_user: 50000,
+  total_tokens_consumed: 0,
+  total_conversations: 0,
+  total_errors_encountered: 0,
+};
+

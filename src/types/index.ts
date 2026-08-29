@@ -23,6 +23,10 @@ export interface User {
   email: string;
   role: UserRole;
   avatar_url?: string;
+  phone?: string;
+  school_name?: string;
+  nip_nisn?: string;
+  last_login?: string;
   created_at: string;
   updated_at: string;
   status: "active" | "inactive" | "suspended";
@@ -145,6 +149,62 @@ export interface QuestionItem {
   xp_reward: number;
 }
 
+export type PaymentStatus = "NONE" | "PENDING_VERIFICATION" | "APPROVED" | "REJECTED";
+
+export interface PremiumPlanOption {
+  id: string;
+  name: string;
+  duration_label?: string;
+  duration_months: number;
+  price: number;
+  price_formatted: string;
+  discount_label?: string;
+  savings_text?: string;
+  badge?: string;
+  is_popular?: boolean;
+  features: string[];
+}
+
+export interface PaymentSettings {
+  bank_name: string;
+  account_number: string;
+  account_holder?: string;
+  account_holder_name?: string;
+  admin_whatsapp?: string;
+  whatsapp_number?: string;
+  whatsapp_message_template?: string;
+  instructions?: string[];
+  transfer_instructions?: string;
+  monthly_price?: number;
+  annual_price?: number;
+  plans?: PremiumPlanOption[];
+  available_plans: PremiumPlanOption[];
+}
+
+export interface PaymentTransaction {
+  id: string;
+  user_id: string;
+  user_name: string;
+  user_email: string;
+  user_role: UserRole;
+  plan_id: string;
+  plan_name: string;
+  amount: number;
+  amount_formatted: string;
+  bank_sender_name: string;
+  bank_sender_account?: string;
+  bank_destination: string;
+  transfer_date: string;
+  proof_image_url: string;
+  notes?: string;
+  status: PaymentStatus;
+  rejection_reason?: string;
+  created_at: string;
+  reviewed_by?: string;
+  reviewed_at?: string;
+  duration_months: number;
+}
+
 export interface Subscription {
   user_id: string;
   plan: SubscriptionPlan;
@@ -153,6 +213,10 @@ export interface Subscription {
   subscription_status: SubscriptionStatus;
   premium_until?: string;
   trial_used: boolean;
+  active_plan_name?: string;
+  payment_status?: PaymentStatus;
+  latest_transaction_id?: string;
+  rejection_reason?: string;
 }
 
 export interface AntiAbuseSignal {
@@ -642,12 +706,77 @@ export interface PlatformRegisteredSchool {
 export interface PlatformAuditLog {
   id: string;
   timestamp: string;
+  actor_id?: string;
   actor_name: string;
   actor_role: string;
   action: string;
   target: string;
   ip_address: string;
   status: "SUCCESS" | "WARNING" | "FAILED";
+  metadata?: Record<string, any>;
+}
+
+export interface PlatformSystemSettings {
+  app_name: string;
+  platform_name?: string;
+  tagline: string;
+  founder_name: string;
+  logo_url: string;
+  splash_screen_enabled: boolean;
+  trial_duration_days: number;
+  free_trial_days?: number;
+  maintenance_mode: boolean;
+  contact_email: string;
+  contact_phone?: string;
+  contact_whatsapp: string;
+  allow_self_registration: boolean;
+  enable_registration?: boolean;
+  enable_ai_mentor: boolean;
+  enable_payment_gateway: boolean;
+  updated_at: string;
+  updated_by: string;
+}
+
+export interface AISystemSettings {
+  primary_model: string;
+  fallback_model: string;
+  temperature: number;
+  max_output_tokens: number;
+  rate_limit_rpm: number;
+  safety_guardrails: boolean;
+  system_prompt_override?: string;
+  daily_token_quota_per_user: number;
+  total_tokens_consumed: number;
+  total_conversations: number;
+  total_errors_encountered: number;
+}
+
+export interface PlatformSupportTicket {
+  id: string;
+  user_id: string;
+  user_name: string;
+  user_email: string;
+  user_role: UserRole;
+  subject: string;
+  message: string;
+  status: "OPEN" | "IN_PROGRESS" | "RESOLVED";
+  priority: "LOW" | "MEDIUM" | "HIGH";
+  created_at: string;
+  resolved_at?: string;
+  notes?: string;
+}
+
+export interface PlatformModerationItem {
+  id: string;
+  reporter_id: string;
+  reporter_name: string;
+  target_type: "USER" | "MATERIAL" | "COMMENT" | "SUBMISSION";
+  target_id: string;
+  target_title: string;
+  reason: string;
+  status: "PENDING" | "REVIEWED" | "DISMISSED" | "ACTION_TAKEN";
+  created_at: string;
+  action_taken?: string;
 }
 
 

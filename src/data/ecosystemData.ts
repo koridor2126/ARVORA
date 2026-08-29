@@ -13,6 +13,7 @@ import {
   UserVerificationItem,
   PlatformRegisteredSchool,
   PlatformAuditLog,
+  PaymentTransaction,
 } from "../types";
 import { PRODUCTION_DEFAULT_SCHOOL } from "./productionData";
 
@@ -48,3 +49,5 @@ export const ECOSYSTEM_VERIFICATIONS: UserVerificationItem[] = [];
 export const ECOSYSTEM_PLATFORM_SCHOOLS: PlatformRegisteredSchool[] = [];
 
 export const ECOSYSTEM_AUDIT_LOGS: PlatformAuditLog[] = [];
+
+export const ECOSYSTEM_PAYMENT_TRANSACTIONS: PaymentTransaction[] = [];

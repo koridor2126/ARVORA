@@ -33,7 +33,6 @@ export const ParentDashboard: React.FC = () => {
     setActiveTab,
     unpairChild,
     setIsUpgradeModalOpen,
-    setIsRoleSwitcherOpen,
     logout,
     updateCurrentUser,
     showToast,
@@ -197,7 +196,6 @@ export const ParentDashboard: React.FC = () => {
             linkedStudents={linkedStudents}
             onUpdateUser={updateCurrentUser}
             onLogout={logout}
-            onOpenRoleSwitcher={() => setIsRoleSwitcherOpen(true)}
             onOpenPairModal={() => setIsPairModalOpen(true)}
           />
         );

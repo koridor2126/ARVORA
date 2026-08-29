@@ -23,9 +23,9 @@ export const ProfileScreen: React.FC = () => {
     currentUser,
     currentRole,
     studentProfile,
+    subscription,
     trialDaysRemaining,
     setIsUpgradeModalOpen,
-    setIsRoleSwitcherOpen,
     logout,
     showToast,
   } = useApp();
@@ -52,18 +52,16 @@ export const ProfileScreen: React.FC = () => {
               <p className="text-xs text-[#6B7280] mt-0.5">{currentUser.email}</p>
               {currentRole === "siswa" && (
                 <p className="text-xs text-[#1557D6] font-semibold mt-1">
-                  {studentProfile.education_level.toUpperCase()} • {studentProfile.grade} • {studentProfile.school_name}
+                  {studentProfile.education_level.toUpperCase()} • {studentProfile.grade} • {studentProfile.school_name || "ARVORA Academy"}
                 </p>
               )}
             </div>
           </div>
 
-          <button
-            onClick={() => setIsRoleSwitcherOpen(true)}
-            className="px-4 py-2.5 rounded-full bg-slate-50 hover:bg-slate-100 border border-[#E5E7EB] text-xs font-bold text-[#111827] transition-colors cursor-pointer"
-          >
-            Ganti Peran / Jenjang
-          </button>
+          <div className="flex items-center gap-2 px-3.5 py-2 rounded-2xl bg-slate-50 border border-slate-200">
+            <Shield className="w-4 h-4 text-emerald-600" />
+            <span className="text-xs font-bold text-slate-700">Akun Terisolasi & Terverifikasi</span>
+          </div>
         </div>
       </div>
 

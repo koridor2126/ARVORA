@@ -99,15 +99,41 @@ export const INITIAL_USERS: Record<string, User> = {
     status: "active",
   },
   super_admin: {
-    id: "usr_super_default",
-    full_name: "Super Admin",
-    email: "superadmin@arvora.id",
+    id: "usr_super_koridor",
+    full_name: "Super Admin ARVORA",
+    email: "id.koridorbandung@gmail.com",
     role: "super_admin",
-    created_at: new Date().toISOString(),
+    phone: "+62 812-3456-7890",
+    created_at: "2026-01-01T00:00:00.000Z",
     updated_at: new Date().toISOString(),
     status: "active",
   },
 };
+
+export const INITIAL_PLATFORM_USERS: User[] = [
+  {
+    id: "usr_super_koridor",
+    full_name: "Super Admin ARVORA",
+    email: "id.koridorbandung@gmail.com",
+    role: "super_admin",
+    phone: "+62 812-3456-7890",
+    created_at: "2026-01-01T00:00:00.000Z",
+    updated_at: new Date().toISOString(),
+    status: "active",
+    last_login: new Date().toISOString(),
+  },
+  {
+    id: "usr_default",
+    full_name: "Pengguna ARVORA",
+    email: "pengguna@arvora.id",
+    role: "siswa",
+    school_name: "SMP Negeri 1 Bandung",
+    created_at: new Date().toISOString(),
+    updated_at: new Date().toISOString(),
+    status: "active",
+    last_login: new Date().toISOString(),
+  },
+];
 
 // Clean Student Profiles (Starting at 0 XP, Level 1, 0 streak, 0 progress)
 export const INITIAL_STUDENT_PROFILES: Record<string, StudentProfile> = {

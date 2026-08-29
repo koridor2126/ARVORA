@@ -76,6 +76,8 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
     e.preventDefault();
     setErrorMsg(null);
 
+    const isSuperAdminEmail = email.trim().toLowerCase() === "id.koridorbandung@gmail.com";
+
     if (mode === "register") {
       if (!fullName.trim()) {
         setErrorMsg("Silakan masukkan nama lengkap Anda.");
@@ -94,19 +96,28 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
         return;
       }
 
-      setRole(selectedRole);
+      // If user is trying to register as super_admin without authorized email
+      let finalRole = selectedRole;
+      if (isSuperAdminEmail) {
+        finalRole = "super_admin";
+      } else if (selectedRole === "super_admin") {
+        setErrorMsg("Role Super Admin hanya diperuntukkan bagi akun utama terverifikasi.");
+        return;
+      }
+
+      setRole(finalRole);
       setCurrentUser({
         id: `user_${Date.now()}`,
         full_name: fullName.trim(),
         email: email.trim(),
-        role: selectedRole,
+        role: finalRole,
         created_at: new Date().toISOString(),
         updated_at: new Date().toISOString(),
         status: "active",
       });
 
       showToast(`🎉 Pendaftaran Berhasil! Selamat datang di ARVORA, ${fullName.trim()}.`);
-      handleSuccess(selectedRole === "siswa");
+      handleSuccess(finalRole === "siswa");
     } else {
       // Login mode
       if (!email.trim()) {
@@ -118,24 +129,37 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
         return;
       }
 
-      // Generate or preserve user details from email username if not registered
-      const usernamePart = email.split("@")[0].replace(/[._-]/g, " ");
-      const derivedName = usernamePart
-        ? usernamePart.charAt(0).toUpperCase() + usernamePart.slice(1)
-        : "Pengguna ARVORA";
+      let finalRole = selectedRole;
+      let finalName = fullName.trim();
 
-      setRole(selectedRole);
+      if (isSuperAdminEmail) {
+        finalRole = "super_admin";
+        finalName = finalName || "Super Admin ARVORA";
+      } else if (selectedRole === "super_admin") {
+        setErrorMsg("Akun tidak memiliki hak akses sebagai Super Admin.");
+        return;
+      }
+
+      // Generate or preserve user details from email username if not registered
+      if (!finalName) {
+        const usernamePart = email.split("@")[0].replace(/[._-]/g, " ");
+        finalName = usernamePart
+          ? usernamePart.charAt(0).toUpperCase() + usernamePart.slice(1)
+          : "Pengguna ARVORA";
+      }
+
+      setRole(finalRole);
       setCurrentUser({
-        id: `user_${Date.now()}`,
-        full_name: fullName.trim() || derivedName,
+        id: isSuperAdminEmail ? "usr_super_koridor" : `user_${Date.now()}`,
+        full_name: finalName,
         email: email.trim(),
-        role: selectedRole,
+        role: finalRole,
         created_at: new Date().toISOString(),
         updated_at: new Date().toISOString(),
         status: "active",
       });
 
-      showToast(`Berhasil masuk sebagai ${selectedRole.toUpperCase().replace("_", " ")}`);
+      showToast(`✓ Berhasil masuk sebagai ${finalRole === "super_admin" ? "SUPER ADMIN" : finalRole.toUpperCase().replace("_", " ")}`);
       handleSuccess(false);
     }
   };

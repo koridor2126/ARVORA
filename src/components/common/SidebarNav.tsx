@@ -37,7 +37,6 @@ export const SidebarNav: React.FC = () => {
     setSubScreen,
     trialDaysRemaining,
     setIsUpgradeModalOpen,
-    setIsRoleSwitcherOpen,
   } = useApp();
 
   const getNavItems = () => {
@@ -140,18 +139,15 @@ export const SidebarNav: React.FC = () => {
           </button>
         </div>
 
-        {/* Current Active Mode / Role Switcher Pill */}
+        {/* Current Active Account / Role Pill (Role Locked) */}
         <div className="mx-4 mb-3 p-2.5 bg-[#F7F9FC] border border-[#E7EAF0] rounded-xl">
           <div className="flex items-center justify-between mb-1">
             <span className="text-[9px] font-bold uppercase tracking-wider text-[#667085]">
-              Role Aktif
+              Hak Akses Terverifikasi
             </span>
-            <button
-              onClick={() => setIsRoleSwitcherOpen(true)}
-              className="text-[10px] font-bold text-[#1557D6] hover:underline"
-            >
-              Ganti Role
-            </button>
+            <span className="text-[9px] font-bold text-emerald-600 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200">
+              Terkunci
+            </span>
           </div>
           <div className="flex items-center gap-2">
             <div className="w-5 h-5 rounded-md bg-[#1557D6] text-white flex items-center justify-center text-[10px] font-bold shrink-0">

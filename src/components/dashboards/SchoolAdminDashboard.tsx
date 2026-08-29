@@ -16,7 +16,9 @@ import {
   Edit2,
   Building,
   Save,
+  CreditCard,
 } from "lucide-react";
+import { PaymentVerificationManager } from "../admin/PaymentVerificationManager";
 
 export const SchoolAdminDashboard: React.FC = () => {
   const {
@@ -25,6 +27,7 @@ export const SchoolAdminDashboard: React.FC = () => {
     students,
     classes,
     verifications,
+    paymentTransactions,
     addStaffMember,
     deleteStaffMember,
     deleteStudent,
@@ -37,12 +40,13 @@ export const SchoolAdminDashboard: React.FC = () => {
     showToast,
   } = useApp();
 
-  const [internalTab, setInternalTab] = useState<"users" | "config" | "verifikasi">("users");
+  const [internalTab, setInternalTab] = useState<"users" | "config" | "verifikasi" | "pembayaran">("users");
 
   // Determine current active tab
   const currentTab = 
     activeTab === "manajemen_user" ? "users" :
     activeTab === "konfigurasi" ? "config" :
+    activeTab === "verifikasi_pembayaran" ? "pembayaran" :
     internalTab;
 
   // Add User Modal State
@@ -202,7 +206,8 @@ export const SchoolAdminDashboard: React.FC = () => {
       <div className="bg-white p-1.5 rounded-2xl border border-[#E7EAF0] flex overflow-x-auto no-scrollbar shadow-2xs">
         {[
           { id: "users", label: `Manajemen Akun Pengguna (${totalUsers})` },
-          { id: "verifikasi", label: `Antrean Verifikasi (${verifications.filter((v) => v.status === "Menunggu Verifikasi").length})` },
+          { id: "verifikasi", label: `Antrean Akun (${verifications.filter((v) => v.status === "Menunggu Verifikasi").length})` },
+          { id: "pembayaran", label: `Verifikasi Pembayaran (${paymentTransactions.filter(t => t.status === "PENDING_VERIFICATION").length})` },
           { id: "config", label: `Konfigurasi Sekolah & Rombel (${classes.length})` },
         ].map((tab) => (
           <button
@@ -223,6 +228,11 @@ export const SchoolAdminDashboard: React.FC = () => {
           </button>
         ))}
       </div>
+
+      {/* TAB: VERIFIKASI PEMBAYARAN */}
+      {currentTab === "pembayaran" && (
+        <PaymentVerificationManager />
+      )}
 
       {/* TAB 1: USERS TABLE */}
       {currentTab === "users" && (

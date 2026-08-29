@@ -21,7 +21,6 @@ interface ParentProfileViewProps {
   linkedStudents: ClassStudent[];
   onUpdateUser: (updates: Partial<UserType>) => void;
   onLogout: () => void;
-  onOpenRoleSwitcher: () => void;
   onOpenPairModal: () => void;
 }
 
@@ -30,7 +29,6 @@ export const ParentProfileView: React.FC<ParentProfileViewProps> = ({
   linkedStudents,
   onUpdateUser,
   onLogout,
-  onOpenRoleSwitcher,
   onOpenPairModal,
 }) => {
   const [isEditing, setIsEditing] = useState(false);
@@ -232,28 +230,25 @@ export const ParentProfileView: React.FC<ParentProfileViewProps> = ({
           </button>
         </div>
 
-        {/* Role Switcher Card */}
+        {/* Account Isolation & Security Card */}
         <div className="bg-white rounded-3xl p-6 border border-[#E7EAF0] shadow-xs flex flex-col justify-between space-y-4">
           <div className="flex items-start gap-3">
-            <div className="w-10 h-10 rounded-xl bg-blue-50 text-[#1557D6] flex items-center justify-center shrink-0">
-              <RefreshCw className="w-5 h-5" />
+            <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+              <ShieldCheck className="w-5 h-5" />
             </div>
             <div>
               <h3 className="text-sm font-bold text-[#172033]">
-                Mode Pengguna ARVORA
+                Hak Akses Orang Tua / Wali
               </h3>
               <p className="text-xs text-[#667085] leading-relaxed mt-0.5">
-                Beralih ke mode akun lain untuk meninjau ekosistem sekolah secara menyeluruh.
+                Akun terisolasi secara privat. Anda hanya memiliki akses monitoring anak yang telah terhubung secara resmi.
               </p>
             </div>
           </div>
 
-          <button
-            onClick={onOpenRoleSwitcher}
-            className="w-full py-2.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-[#1557D6] text-xs font-bold border border-blue-200 transition-colors cursor-pointer text-center"
-          >
-            Ganti Role Akun
-          </button>
+          <div className="w-full py-2.5 px-3 rounded-xl bg-slate-50 text-slate-700 text-xs font-bold border border-slate-200 text-center">
+            Status Akun: Terkunci & Aman
+          </div>
         </div>
       </div>
 

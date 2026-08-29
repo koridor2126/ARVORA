@@ -8,7 +8,6 @@ import { Header } from "./components/common/Header";
 import { BottomNav } from "./components/common/BottomNav";
 import { SidebarNav } from "./components/common/SidebarNav";
 import { SubscriptionModal } from "./components/common/SubscriptionModal";
-import { RoleSwitcherModal } from "./components/common/RoleSwitcherModal";
 import { InteractiveQuizModal } from "./components/student/InteractiveQuizModal";
 import { CategoryLevelsModal } from "./components/student/CategoryLevelsModal";
 import { NotificationModal } from "./components/student/NotificationModal";
@@ -173,6 +172,21 @@ const MainAppContent: React.FC = () => {
     }
   };
 
+  // If user is logged in as Super Admin, render the dedicated Super Admin Console
+  if (currentRole === "super_admin") {
+    return (
+      <div className="min-h-screen bg-[#F7F9FC] text-[#172033] flex flex-col antialiased selection:bg-[#1557D6] selection:text-white">
+        {toastMessage && (
+          <div className="fixed top-4 left-1/2 -translate-x-1/2 z-50 px-4 py-2 bg-[#172033] text-white text-xs font-bold rounded-full shadow-lg border border-white/10 animate-fade-in flex items-center gap-2">
+            <span>{toastMessage}</span>
+          </div>
+        )}
+        <NotificationModal />
+        <SuperAdminDashboard />
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-[#F7F9FC] text-[#172033] flex flex-col antialiased selection:bg-[#1557D6] selection:text-white">
       {/* Toast Feedback Notification */}
@@ -184,7 +198,6 @@ const MainAppContent: React.FC = () => {
 
       {/* Modals */}
       <SubscriptionModal />
-      <RoleSwitcherModal />
       <InteractiveQuizModal />
       <CategoryLevelsModal />
       <NotificationModal />
