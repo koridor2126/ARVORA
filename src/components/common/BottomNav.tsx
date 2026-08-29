@@ -12,6 +12,8 @@ import {
   FileText,
   ShieldCheck,
   Sliders,
+  GraduationCap,
+  Menu,
 } from "lucide-react";
 
 export const BottomNav: React.FC = () => {
@@ -33,15 +35,16 @@ export const BottomNav: React.FC = () => {
           { id: "beranda", label: "Dashboard", icon: LayoutDashboard },
           { id: "kelas_saya", label: "Kelas", icon: Users },
           { id: "materi_guru", label: "Materi", icon: BookOpen },
-          { id: "analitik_guru", label: "Analitik", icon: BarChart3 },
-          { id: "profil", label: "Profil", icon: User },
+          { id: "analitik_guru", label: "Nilai", icon: BarChart3 },
+          { id: "lainnya", label: "Lainnya", icon: Menu },
         ];
       case "orang_tua":
         return [
-          { id: "beranda", label: "Pantauan", icon: Home },
-          { id: "akademik_anak", label: "Akademik", icon: BookOpen },
-          { id: "aktivitas_anak", label: "Aktivitas", icon: Award },
-          { id: "profil", label: "Profil", icon: User },
+          { id: "beranda", label: "Beranda", icon: Home },
+          { id: "perkembangan", label: "Nilai", icon: BarChart3 },
+          { id: "mentor_ai_parent", label: "Mentor AI", icon: Bot, isSpecial: true },
+          { id: "tugas_anak", label: "Tugas", icon: FileText },
+          { id: "lainnya", label: "Lainnya", icon: Menu },
         ];
       case "kepala_sekolah":
         return [
@@ -52,10 +55,11 @@ export const BottomNav: React.FC = () => {
         ];
       case "staf_tu":
         return [
-          { id: "beranda", label: "Data Master", icon: LayoutDashboard },
+          { id: "beranda", label: "Beranda", icon: Home },
+          { id: "siswa", label: "Siswa", icon: GraduationCap },
+          { id: "guru", label: "Guru", icon: Users },
           { id: "administrasi", label: "Administrasi", icon: FileText },
-          { id: "dokumen", label: "Dokumen", icon: BookOpen },
-          { id: "profil", label: "Profil", icon: User },
+          { id: "profil", label: "Lainnya", icon: Menu },
         ];
       case "admin_sekolah":
         return [

@@ -18,6 +18,7 @@ import {
   LogOut,
   GraduationCap,
   Layers,
+  Menu,
 } from "lucide-react";
 
 export const SidebarNav: React.FC = () => {
@@ -47,15 +48,22 @@ export const SidebarNav: React.FC = () => {
         return [
           { id: "beranda", label: "Dashboard Guru", icon: LayoutDashboard },
           { id: "kelas_saya", label: "Kelas & Siswa", icon: Users },
-          { id: "materi_guru", label: "Bank Materi", icon: BookOpen },
-          { id: "analitik_guru", label: "Analitik Akademik", icon: BarChart3 },
+          { id: "materi_guru", label: "Materi & Modul", icon: BookOpen },
+          { id: "tugas_guru", label: "Tugas & Asesmen", icon: FileText },
+          { id: "kuis_guru", label: "Kuis & Ujian", icon: BarChart3 },
+          { id: "analitik_guru", label: "Buku Nilai & Rapor", icon: Award },
+          { id: "mentor_ai_guru", label: "Mentor AI Guru", icon: Bot, highlight: true },
+          { id: "lainnya", label: "Menu Lengkap", icon: Menu },
           { id: "profil", label: "Profil Guru", icon: User },
         ];
       case "orang_tua":
         return [
-          { id: "beranda", label: "Pantauan Anak", icon: Home },
-          { id: "akademik_anak", label: "Laporan Nilai", icon: BookOpen },
-          { id: "aktivitas_anak", label: "Aktivitas Belajar", icon: Award },
+          { id: "beranda", label: "Beranda & Pantauan", icon: Home },
+          { id: "anak_saya", label: "Anak Saya", icon: Users },
+          { id: "perkembangan", label: "Perkembangan & Nilai", icon: BarChart3 },
+          { id: "tugas_anak", label: "Tugas & PR", icon: FileText },
+          { id: "mentor_ai_parent", label: "Mentor AI Orang Tua", icon: Bot },
+          { id: "lainnya", label: "Menu Lengkap", icon: Menu },
           { id: "profil", label: "Pengaturan Akun", icon: User },
         ];
       case "kepala_sekolah":
@@ -67,10 +75,11 @@ export const SidebarNav: React.FC = () => {
         ];
       case "staf_tu":
         return [
-          { id: "beranda", label: "Data Master", icon: LayoutDashboard },
-          { id: "administrasi", label: "Administrasi Surat", icon: FileText },
-          { id: "dokumen", label: "Arsip & SPP", icon: BookOpen },
-          { id: "profil", label: "Profil Staff", icon: User },
+          { id: "beranda", label: "Beranda Utama", icon: LayoutDashboard },
+          { id: "siswa", label: "Buku Induk Siswa", icon: GraduationCap },
+          { id: "guru", label: "Direktori Guru & Staf", icon: Users },
+          { id: "administrasi", label: "Layanan Administrasi", icon: FileText },
+          { id: "profil", label: "Pengaturan Akun", icon: User },
         ];
       case "admin_sekolah":
         return [

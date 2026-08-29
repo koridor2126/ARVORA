@@ -49,6 +49,8 @@ export interface TeacherProfile {
   school_id: string;
   school_name: string;
   nip?: string;
+  phone?: string;
+  subject?: string;
   subjects: string[];
   total_students: number;
   active_classes: number;
@@ -72,6 +74,7 @@ export interface School {
   total_students: number;
   total_teachers: number;
   academic_year: string;
+  semester?: string;
   accreditation: "A" | "B" | "C";
   average_school_score?: number;
   attendance_rate_avg?: number;
@@ -384,6 +387,7 @@ export interface ClassStudent {
   id: string;
   student_id: string;
   user_id: string;
+  school_id?: string;
   full_name: string;
   nisn: string;
   avatar_url?: string;
@@ -441,6 +445,7 @@ export interface EcosystemClass {
   average_class_score: number; // e.g. 84.8
   average_score?: number;
   completion_rate?: number;
+  task_completion_rate?: number;
   created_at: string;
   updated_at: string;
 }
@@ -494,20 +499,22 @@ export interface SchoolAnnouncement {
   author_id: string;
   author_name: string;
   author_role?: UserRole;
-  target_audience: "all" | "teachers" | "students" | "parents" | "specific_class";
+  target_audience: "all" | "teachers" | "students" | "parents" | "specific_class" | "semua" | "guru" | "siswa" | "orang_tua";
   target_class_id?: string;
   target_class_name?: string;
   title: string;
   content: string;
-  priority?: "normal" | "important" | "urgent";
+  priority?: "normal" | "important" | "urgent" | "tinggi";
   badge_label?: string;
   is_pinned?: boolean;
+  published_at?: string;
   created_at: string;
   updated_at: string;
 }
 
 export interface ParentStudentLink {
   id: string;
+  school_id?: string;
   parent_id: string;
   student_id: string;
   student_name: string;
@@ -551,6 +558,7 @@ export interface StaffTUAdminDoc {
   doc_type?: string;
   title?: string;
   type?: string;
+  student_id?: string;
   recipient_name?: string;
   recipient_nisn?: string;
   student_name?: string;
@@ -568,13 +576,16 @@ export interface StaffTUAdminDoc {
 
 export interface SchoolStaffMember {
   id: string;
+  school_id?: string;
   user_id?: string;
   full_name: string;
   name?: string;
   email?: string;
+  role?: string;
   role_title: string; // e.g. "Kepala Tata Usaha", "Staf Administrasi Keuangan", "Operator Dapodik"
   nip: string;
   phone: string;
+  subjects?: string[];
   status: "active" | "inactive";
   created_at: string;
   updated_at: string;
@@ -601,6 +612,7 @@ export interface StudentSubmission {
 
 export interface UserVerificationItem {
   id: string;
+  school_id?: string;
   user_id: string;
   full_name: string;
   role: UserRole;

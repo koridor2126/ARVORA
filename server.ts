@@ -143,6 +143,76 @@ Karaktermu:
     }
   });
 
+  // Server-side Gemini AI Principal School Insight API route
+  app.post("/api/gemini/principal-insight", async (req, res) => {
+    const schoolStats = req.body?.schoolStats || null;
+
+    if (!schoolStats || (schoolStats.totalStudents === 0 && schoolStats.totalClasses === 0)) {
+      return res.json({
+        summary: "Belum cukup data untuk memberikan insight.",
+        concerns: [],
+        recommendations: [],
+        status: "empty",
+      });
+    }
+
+    try {
+      const systemInstruction = `Kamu adalah 'ARVORA School Executive AI', analis kecerdasan buatan untuk Kepala Sekolah di Indonesia.
+Prinsip utamamu:
+1. Analisis HANYA berdasarkan data faktual yang dikirimkan. JANGAN MENGARANG DATA.
+2. Jika ada kekurangan data pada metrik tertentu, katakan sejujurnya.
+3. Berikan keluaran terstruktur dalam format JSON dengan properti:
+   - "summary": string (Uraian singkat 2-3 kalimat kondisi pembelajaran sekolah berdasarkan data aktual)
+   - "concerns": array of string (Poin-poin hal yang perlu diperhatikan/dievaluasi oleh Kepala Sekolah)
+   - "recommendations": array of string (Poin-poin saran tindak lanjut manajerial/pedagogis yang praktis)
+   - "healthStatus": "Baik" | "Perlu Perhatian" | "Perlu Tindakan"
+Contoh nada bicara: Profesional, objektif, berorientasi solusi, mengutamakan peningkatan mutu pendidikan.`;
+
+      const promptText = `Berikut adalah data aktual sekolah:
+Nama Sekolah: ${schoolStats.schoolName || "Sekolah"}
+Jenjang & Semester: ${schoolStats.academicYear || "Tahun Ajaran Aktif"}
+Total Siswa Terdaftar: ${schoolStats.totalStudents}
+Total Guru / Pendidik: ${schoolStats.totalTeachers}
+Total Rombel / Kelas: ${schoolStats.totalClasses}
+Rata-rata Nilai Sekolah: ${schoolStats.averageScore || 0} / 100
+Tingkat Penyelesaian Tugas: ${schoolStats.taskCompletionRate || 0}%
+Tingkat Kehadiran Rata-rata: ${schoolStats.averageAttendance || 0}%
+Rincian Data Kelas: ${JSON.stringify(schoolStats.classBreakdown || [])}
+Total Penugasan Aktif: ${schoolStats.totalAssignments || 0}
+Total Kuis / Ujian Terlaksana: ${schoolStats.totalQuizzes || 0}
+
+Analisis data di atas dan kembalikan JSON persis sesuai format yang diminta.`;
+
+      const ai = getGenAI();
+
+      if (!ai) {
+        // Deterministic rule-based data synthesis if no API key
+        return res.json(generateRuleBasedInsight(schoolStats));
+      }
+
+      const { text: replyText } = await generateWithModelFallback(
+        ai,
+        promptText,
+        systemInstruction
+      );
+
+      try {
+        // Clean JSON markdown wraps if any
+        const cleanedText = replyText.replace(/```json/gi, "").replace(/```/g, "").trim();
+        const parsed = JSON.parse(cleanedText);
+        return res.json({
+          ...parsed,
+          source: "gemini-ai",
+        });
+      } catch (parseErr) {
+        return res.json(generateRuleBasedInsight(schoolStats));
+      }
+    } catch (err: any) {
+      console.warn("Principal insight error, falling back to rule-based synthesis:", err?.message || err);
+      return res.json(generateRuleBasedInsight(schoolStats));
+    }
+  });
+
   // Vite middleware for development vs static production
   if (process.env.NODE_ENV !== "production") {
     const vite = await createViteServer({
@@ -199,6 +269,74 @@ function generatePedagogicalFallback(prompt: string, subject: string, grade: str
   }
 
   return `Hai! Menjawab pertanyaanmu seputar materi **${subject} (${grade})**:\n\n**"${prompt}"**\n\nUntuk memahami topik ini secara tuntas, mari kita perhatikan poin-poin kuncinya:\n1. **Prinsip Dasar:** Kenali konsep utama dan definisi dasarnya sebelum masuk ke penerapan rumus atau analisis lanjutan.\n2. **Hubungan Konsep:** Kaitkan materi ini dengan contoh kehidupan sehari-hari atau visualisasi terapan agar mudah diingat.\n3. **Penyelesaian Sistematis:** Uraikan apa yang diketahui, apa yang ditanyakan, lalu gunakan langkah analisis yang terstruktur.\n\n💡 **Tips Cepat:** Kamu bisa tanyakan rumus spesifik, minta contoh soal beserta pembahasannya, atau minta tips trik menghafal materi ini. Apa yang ingin kita diskusikan lebih dalam?`;
+}
+
+function generateRuleBasedInsight(stats: any): {
+  summary: string;
+  concerns: string[];
+  recommendations: string[];
+  healthStatus: "Baik" | "Perlu Perhatian" | "Perlu Tindakan";
+  source: string;
+} {
+  if (!stats || (stats.totalStudents === 0 && stats.totalClasses === 0)) {
+    return {
+      summary: "Belum cukup data untuk memberikan insight.",
+      concerns: [],
+      recommendations: [],
+      healthStatus: "Baik",
+      source: "data-grounded-engine",
+    };
+  }
+
+  const avg = Number(stats.averageScore || 0);
+  const completion = Number(stats.taskCompletionRate || 0);
+  const concerns: string[] = [];
+  const recommendations: string[] = [];
+  let healthStatus: "Baik" | "Perlu Perhatian" | "Perlu Tindakan" = "Baik";
+
+  // Check completion
+  if (completion > 0 && completion < 70) {
+    concerns.push(`Tingkat penyelesaian tugas sekolah masih berada di angka ${completion}%, di bawah target optimal 75%.`);
+    recommendations.push("Instruksikan para wali kelas dan guru pengampu untuk melakukan pendampingan aktif kepada siswa yang belum mengumpulkan tugas.");
+    healthStatus = "Perlu Perhatian";
+  } else if (completion >= 70) {
+    recommendations.push(`Pertahankan konsistensi pengumpulan tugas yang sudah mencapai ${completion}%.`);
+  }
+
+  // Check average score
+  if (avg > 0 && avg < 75) {
+    concerns.push(`Rata-rata capaian akademik sekolah berada pada skor ${avg.toFixed(1)}/100, membutuhkan penguatan pada materi esensial.`);
+    recommendations.push("Adakan sesi pengayaan atau bimbingan kelompok kecil untuk materi pelajaran dengan ketuntasan rendah.");
+    if (healthStatus === "Baik") healthStatus = "Perlu Perhatian";
+  } else if (avg >= 80) {
+    recommendations.push(`Prestasi akademik sangat baik dengan rata-rata ${avg.toFixed(1)}/100. Dorong siswa berprestasi mengikuti olimpiade/ajang talenta.`);
+  }
+
+  // Check classes breakdown if any class is lower
+  if (Array.isArray(stats.classBreakdown) && stats.classBreakdown.length > 1) {
+    const sorted = [...stats.classBreakdown].sort((a, b) => (a.avgScore || 0) - (b.avgScore || 0));
+    const lowest = sorted[0];
+    const highest = sorted[sorted.length - 1];
+    if (lowest && highest && lowest.name !== highest.name && (lowest.avgScore || 0) < (highest.avgScore || 0) - 5) {
+      concerns.push(`Terdapat disparitas capaian antara ${lowest.name} (${lowest.avgScore || 0}) dengan ${highest.name} (${highest.avgScore || 0}).`);
+      recommendations.push(`Koordinasikan rapat koordinasi guru mata pelajaran untuk menyelaraskan metode pembelajaran di ${lowest.name}.`);
+    }
+  }
+
+  if (concerns.length === 0) {
+    concerns.push("Seluruh indikator pembelajaran berada dalam ambang batas aman dan sesuai kurikulum.");
+  }
+  if (recommendations.length === 0) {
+    recommendations.push("Lanjutkan monitoring berkala setiap pekan untuk memantau tren keterlibatan siswa.");
+  }
+
+  return {
+    summary: `Berdasarkan data aktual pembelajaran, sekolah saat ini membina ${stats.totalStudents} siswa dalam ${stats.totalClasses} rombel dengan rata-rata capaian nilai ${avg > 0 ? avg.toFixed(1) : "0"}/100 dan penyelesaian tugas ${completion}%.`,
+    concerns,
+    recommendations,
+    healthStatus,
+    source: "data-grounded-engine",
+  };
 }
 
 startServer();

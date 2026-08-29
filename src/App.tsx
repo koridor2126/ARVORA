@@ -97,8 +97,8 @@ const MainAppContent: React.FC = () => {
 
   // 2. Main Dashboard & Workspace Routing
   const renderMainContent = () => {
-    // If on Profile Tab (any role)
-    if (activeTab === "profil") {
+    // If on Profile Tab (roles other than orang_tua)
+    if (activeTab === "profil" && currentRole !== "orang_tua") {
       return <ProfileScreen />;
     }
 

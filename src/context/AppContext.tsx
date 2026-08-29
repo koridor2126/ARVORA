@@ -100,6 +100,7 @@ interface AppContextType {
   setCurrentScreen: (screen: ScreenState) => void;
   currentUser: User;
   setCurrentUser: (user: User) => void;
+  updateCurrentUser: (updates: Partial<User>) => void;
   currentRole: UserRole;
   setRole: (role: UserRole) => void;
   isLoggedIn: boolean;
@@ -138,7 +139,9 @@ interface AppContextType {
   selectedChildId: string;
   setSelectedChildId: (id: string) => void;
   pairChildWithCode: (pairingCode: string) => { success: boolean; message: string; childName?: string };
+  unpairChild: (studentIdOrLinkId: string) => void;
   createAnnouncement: (ann: Omit<SchoolAnnouncement, "id" | "created_at" | "updated_at">) => void;
+  updateAnnouncement: (id: string, updates: Partial<SchoolAnnouncement>) => void;
   deleteAnnouncement: (id: string) => void;
   createAssignment: (asg: Omit<Assignment, "id" | "created_at" | "updated_at">) => void;
   deleteAssignment: (id: string) => void;
@@ -504,6 +507,37 @@ export const AppContextProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     };
   };
 
+  const unpairChild = (studentIdOrLinkId: string) => {
+    const targetLink = parentLinks.find(
+      (l) => l.id === studentIdOrLinkId || l.student_id === studentIdOrLinkId
+    );
+    const targetStudentId = targetLink ? targetLink.student_id : studentIdOrLinkId;
+
+    setParentLinks((prev) =>
+      prev.filter((l) => l.id !== studentIdOrLinkId && l.student_id !== studentIdOrLinkId)
+    );
+
+    setStudents((prev) =>
+      prev.map((s) =>
+        s.student_id === targetStudentId || s.id === targetStudentId
+          ? { ...s, parent_linked: false, parent_name: undefined }
+          : s
+      )
+    );
+
+    // If active selected child is removed, switch selected child
+    const remainingLinks = parentLinks.filter(
+      (l) => l.id !== studentIdOrLinkId && l.student_id !== studentIdOrLinkId
+    );
+    if (remainingLinks.length > 0) {
+      setSelectedChildId(remainingLinks[0].student_id);
+    } else {
+      setSelectedChildId("");
+    }
+
+    showToast("Tautan akun anak berhasil dilepaskan.");
+  };
+
   const createAnnouncement = (ann: Omit<SchoolAnnouncement, "id" | "created_at" | "updated_at">) => {
     const newAnn: SchoolAnnouncement = {
       ...ann,
@@ -529,9 +563,27 @@ export const AppContextProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     showToast("Pengumuman sekolah berhasil diterbitkan & disiarkan!");
   };
 
+  const updateCurrentUser = (updates: Partial<User>) => {
+    setCurrentUser((prev) => {
+      const updated = { ...prev, ...updates, updated_at: new Date().toISOString() };
+      try {
+        localStorage.setItem(STORAGE_KEYS.USER, JSON.stringify(updated));
+      } catch (e) {}
+      return updated;
+    });
+    showToast("Profil pengguna berhasil diperbarui.");
+  };
+
   const deleteAnnouncement = (id: string) => {
     setAnnouncements((prev) => prev.filter((a) => a.id !== id));
     showToast("Pengumuman berhasil dihapus.");
+  };
+
+  const updateAnnouncement = (id: string, updates: Partial<SchoolAnnouncement>) => {
+    setAnnouncements((prev) =>
+      prev.map((a) => (a.id === id ? { ...a, ...updates, updated_at: new Date().toISOString() } : a))
+    );
+    showToast("Pengumuman sekolah berhasil diperbarui.");
   };
 
   const createAssignment = (asg: Omit<Assignment, "id" | "created_at" | "updated_at">) => {
@@ -1082,6 +1134,7 @@ export const AppContextProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         setCurrentScreen,
         currentUser,
         setCurrentUser,
+        updateCurrentUser,
         currentRole: currentUser.role,
         setRole,
         isLoggedIn,
@@ -1114,7 +1167,9 @@ export const AppContextProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         selectedChildId,
         setSelectedChildId,
         pairChildWithCode,
+        unpairChild,
         createAnnouncement,
+        updateAnnouncement,
         deleteAnnouncement,
         createAssignment,
         deleteAssignment,
