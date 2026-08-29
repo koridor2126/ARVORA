@@ -306,11 +306,36 @@ export interface WeeklyStudyDay {
   minutes: number;
 }
 
+export interface ChatAttachment {
+  type: "image" | "link";
+  url: string;
+  name?: string;
+  previewUrl?: string;
+}
+
+export interface ChatEvaluationScore {
+  overallScore: number; // 0 - 100
+  accuracyPercent?: number;
+  conceptPercent?: number;
+  stepsPercent?: number;
+  explanation: string;
+}
+
+export interface ChatConceptCard {
+  title: string;
+  definition: string;
+  keyPoints?: string[];
+  formula?: string;
+}
+
 export interface ChatMessage {
   id: string;
   sender: "user" | "ai";
   text: string;
   timestamp: string;
+  attachment?: ChatAttachment;
+  evaluation?: ChatEvaluationScore;
+  conceptCard?: ChatConceptCard;
   suggested_prompts?: string[];
   learning_context?: {
     subject?: string;
@@ -318,6 +343,15 @@ export interface ChatMessage {
     grade?: string;
     topic?: string;
   };
+}
+
+export interface ChatSession {
+  id: string;
+  title: string;
+  subject: string;
+  lastMessage: string;
+  updatedAt: string;
+  messages: ChatMessage[];
 }
 
 // TAHAP 2: CORE LEARNING TYPES

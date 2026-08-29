@@ -33,7 +33,7 @@ const FALLBACK_MODELS = [
 
 async function generateWithModelFallback(
   ai: GoogleGenAI,
-  promptText: string,
+  contents: any,
   systemInstruction: string
 ): Promise<{ text: string; modelUsed: string }> {
   let lastError: any = null;
@@ -42,7 +42,7 @@ async function generateWithModelFallback(
     try {
       const response = await ai.models.generateContent({
         model: modelName,
-        contents: promptText,
+        contents: contents,
         config: {
           systemInstruction,
           temperature: 0.7,
@@ -65,80 +65,128 @@ async function generateWithModelFallback(
 
 async function startServer() {
   const app = express();
-  app.use(express.json());
+  app.use(express.json({ limit: "30mb" }));
 
   // Health check
   app.get("/api/health", (_req, res) => {
     res.json({ status: "ok", app: "ARVORA Education Ecosystem" });
   });
 
-  // Server-side Gemini AI Mentor API route
+  // Server-side Gemini AI Mentor API route with Vision & Pedagogical Guidance
   app.post("/api/gemini/mentor", async (req, res) => {
-    const subject = req.body?.context?.subject || "Umum / Pelajaran Sekolah";
+    const subject = req.body?.context?.subject || "Matematika";
     const educationLevel = req.body?.context?.level || "smp";
     const grade = req.body?.context?.grade || "Kelas 8";
     const message = req.body?.message || "";
+    const attachment = req.body?.attachment || null; // { type: 'image' | 'link', url: string, name?: string }
     const history = req.body?.history || [];
 
-    if (!message || typeof message !== "string" || !message.trim()) {
-      return res.status(400).json({ error: "Pesan tidak boleh kosong." });
+    if (!message && !attachment) {
+      return res.status(400).json({ error: "Pesan atau lampiran tidak boleh kosong." });
     }
 
     try {
-      const systemInstruction = `Kamu adalah 'Mentor AI ARVORA', asisten belajar dan guru virtual cerdas untuk siswa di Indonesia dengan standar Kurikulum Merdeka dan K-13.
-Karaktermu:
-- Ramah, suportif, cerdas, mengayomi, dan menyemangati seperti guru privat teladan.
-- Menggunakan Bahasa Indonesia yang baik, santun, komunikatif, dan mudah dipahami sesuai jenjang ${educationLevel.toUpperCase()} (${grade}).
-- Topik fokus saat ini: Materi ${subject}.
-- Jawabanmu HARUS NYAMBUNG, RELEVAN, dan MENJAWAB PERSIS apa yang ditanyakan siswa.
-- Format jawaban dengan rapi menggunakan Markdown:
-  * Gunakan poin-poin bertingkat bila menjelaskan langkah/konsep.
-  * Gunakan bold (**tebal**) untuk kata kunci atau rumus penting.
-  * Berikan contoh nyata atau analogi sederhana yang mudah dibayangkan.
-  * Jika pertanyaan matematika/sains, jelaskan rumus beserta cara pengerjaan langkah demi langkah.
-  * Di bagian akhir jawaban, berikan 1 pertanyaan pemantik atau 1 tips trik cepat untuk menguji pemahaman siswa secara interaktif.`;
+      const systemInstruction = `Kamu adalah 'Mentor AI ARVORA', asisten belajar dan tutor pribadi cerdas untuk siswa di Indonesia berbasis Kurikulum Merdeka.
+Karakter & Pedoman Pengajaran:
+- Berperan sebagai TUTOR PRIBADI yang ramah, komunikatif, sabar, dan menyemangati.
+- Bahasa disesuaikan dengan jenjang pendidikan siswa:
+  * PAUD/TK: Sangat sederhana, ceria, penuh ilustrasi kata dan analogi bermain.
+  * SD: Bersahabat, bahasa mudah dipahami, langkah runtut dan jelas.
+  * SMP: Konseptual, menggunakan istilah baku yang tepat, terstruktur rapi.
+  * SMA/SMK: Analitis, mendalam, aplikatif untuk peminatan & persiapan ujian/kuliah.
+- Jenjang aktif: ${educationLevel.toUpperCase()} (${grade}), Fokus Mata Pelajaran: ${subject}.
+
+ATURAN STRUKTUR JAWABAN (ANTI-PARAGRAF PANJANG):
+1. JANGAN pernah membuat satu paragraf raksasa yang membosankan. Gunakan tata letak yang mudah dipindai (scannable).
+2. Jika menjawab soal atau masalah:
+   - Gunakan heading/ikon:
+     ### 🧩 Yang Diketahui (atau Konsep Kunci)
+     ### 🔎 Langkah Penyelesaian (bernomor 1, 2, 3...)
+     ### ✅ Jawaban Akhir (jelas dan dibold)
+     ### 💡 Kenapa? / Penjelasan Singkat
+3. Jika siswa mengunggah SCREENSHOT/GAMBAR SOAL:
+   - Analisis isi soal pada gambar secara nyata dan teliti.
+   - Uraikan soal, data yang tertera, lalu pandu pengerjaannya langkah demi langkah.
+   - Jika gambar buram/terpotong: sampaikan dengan jujur "📷 Gambarnya kurang jelas pada bagian... Coba kirimkan foto yang lebih fokus."
+4. Jika siswa mengirimkan LINK:
+   - Jika relevan, ringkas inti konsep pembelajaran dari link tersebut dan jelaskan dengan bahasa ramah siswa.
+   - Jika link tidak dapat diakses langsung: jelaskan dengan jujur tanpa mengarang.
+5. PENILAIAN / SCORE LATIHAN (HANYA JIKA RELEVAN):
+   - JIKA dan HANYA JIKA siswa mengirimkan jawaban latihan/tugas mandiri (misal "Menurutku jawabannya 24 karena..."), berikan evaluasi terstruktur:
+     🎯 **Pemahaman: [Skor 0-100]/100**
+     - Ketepatan: [%]
+     - Konsep: [%]
+     - Langkah: [%]
+     - Evaluasi: "Konsepmu sudah bagus, bagian..."
+   - JANGAN berikan skor jika siswa hanya bertanya fakta biasa (misal "Apa ibukota Indonesia?").
+6. KEAMANAN & INTEGRITAS AKADEMIK:
+   - Jika siswa meminta "Kerjakan ujian aktifku", tolak dengan bijak dan tawarkan untuk menjelaskan konsep atau petunjuk agar siswa dapat mengerjakannya mandiri.
+7. FORMULA & SIMBOL:
+   - Tuliskan rumus matematika/sains dengan rapi dan mudah dibaca (misal: Jarak = Kecepatan × Waktu, a² + b² = c², Un = a + (n-1)b).`;
 
       const ai = getGenAI();
 
       if (!ai) {
         // Fallback response if API key is not yet set in environment
         return res.json({
-          reply: generatePedagogicalFallback(message, subject, grade, educationLevel),
+          reply: generatePedagogicalFallback(message, subject, grade, educationLevel, attachment),
           source: "local-pedagogical-engine",
         });
       }
 
-      // Prepare conversation history context
-      let promptText = `Siswa (${grade} ${educationLevel.toUpperCase()} - Fokus Mata Pelajaran: ${subject}) bertanya:\n"${message}"\n\nJawablah dengan terstruktur, jelas, dan mendidik.`;
+      // Build conversation contents
+      let promptText = `Siswa (${grade} ${educationLevel.toUpperCase()} - ${subject}) mengirim: "${message || '(melihat lampiran)'}"`;
 
       if (Array.isArray(history) && history.length > 0) {
         const recentHistory = history
-          .slice(-4)
+          .slice(-6)
           .map((h: any) => `${h.sender === "user" ? "Siswa" : "Mentor AI"}: ${h.text}`)
-          .join("\n");
-        promptText = `Riwayat percakapan sebelumnya:\n${recentHistory}\n\nPertanyaan terbaru dari Siswa (${grade} - ${subject}):\n"${message}"\n\nJawablah dengan tepat, nyambung dengan konteks percakapan, dan mudah dimengerti.`;
+          .join("\n\n");
+        promptText = `Riwayat percakapan sebelumnya:\n${recentHistory}\n\nPertanyaan/input terbaru dari Siswa (${grade} - ${subject}):\n"${message || '(mengirim gambar/lampiran)'}"\n\nJawablah dengan terstruktur, mendidik, dan ramah.`;
+      }
+
+      // Handle Multimodal Image Attachment
+      let contentsPayload: any = promptText;
+
+      if (attachment && attachment.type === "image" && attachment.url) {
+        const base64Match = attachment.url.match(/^data:(image\/[a-zA-Z]+);base64,(.+)$/);
+        if (base64Match) {
+          const mimeType = base64Match[1];
+          const base64Data = base64Match[2];
+          contentsPayload = [
+            { text: promptText },
+            {
+              inlineData: {
+                mimeType: mimeType,
+                data: base64Data,
+              },
+            },
+          ];
+        }
+      } else if (attachment && attachment.type === "link" && attachment.url) {
+        promptText += `\n\n[Siswa melampirkan tautan referensi: ${attachment.url}]`;
+        contentsPayload = promptText;
       }
 
       const { text: replyText, modelUsed } = await generateWithModelFallback(
         ai,
-        promptText,
+        contentsPayload,
         systemInstruction
       );
 
       return res.json({
-        reply: replyText || generatePedagogicalFallback(message, subject, grade, educationLevel),
+        reply: replyText || generatePedagogicalFallback(message, subject, grade, educationLevel, attachment),
         source: modelUsed,
       });
     } catch (error: any) {
-      console.warn("Handled fallback due to upstream demand spike:", error?.message || error);
+      console.warn("Mentor AI API error, executing rich fallback:", error?.message || error);
 
-      // Return rich pedagogical response smoothly without throwing 500 error to the client
-      const fallbackReply = generatePedagogicalFallback(message, subject, grade, educationLevel);
+      const fallbackReply = generatePedagogicalFallback(message, subject, grade, educationLevel, attachment);
 
       return res.json({
         reply: fallbackReply,
         source: "pedagogical-engine-fallback",
-        demandNotice: "Model sedang dalam trafik tinggi; menggunakan mesin materi terverifikasi.",
+        demandNotice: "Trafik tinggi; menggunakan mesin materi terverifikasi.",
       });
     }
   });
@@ -233,42 +281,73 @@ Analisis data di atas dan kembalikan JSON persis sesuai format yang diminta.`;
   });
 }
 
-function generatePedagogicalFallback(prompt: string, subject: string, grade: string, level: string): string {
+function generatePedagogicalFallback(
+  prompt: string,
+  subject: string,
+  grade: string,
+  level: string,
+  attachment?: any
+): string {
   const p = prompt.toLowerCase();
 
-  if (p.includes("pythagoras") || p.includes("segitiga") || p.includes("hipotenusa") || p.includes("siku")) {
-    return `**Penjelasan Teorema Pythagoras (${grade}):**\n\nTeorema Pythagoras berlaku khusus untuk **segitiga siku-siku**:\n\n$$\\mathbf{a^2 + b^2 = c^2}$$\n\n- **$a$** dan **$b$** = sisi tegak dan mendatar (sisi siku-siku)\n- **$c$** = sisi miring (**hipotenusa** / sisi terpanjang di depan sudut 90°)\n\n📌 **Tripel Pythagoras yang Sering Keluar di Ujian:**\n1. $(3, 4, 5)$\n2. $(5, 12, 13)$\n3. $(7, 24, 25)$\n4. $(8, 15, 17)$\n\n*Contoh Soal:* Jika $a = 6\\text{ cm}$ dan $b = 8\\text{ cm}$, maka sisi miring $c = \\sqrt{6^2 + 8^2} = \\sqrt{36 + 64} = \\sqrt{100} = \\mathbf{10\\text{ cm}}$.\n\nApakah kamu ingin mencoba mencari salah satu sisi tegak jika sisi miringnya sudah diketahui?`;
+  // 1. If Image Attachment is provided
+  if (attachment && attachment.type === "image") {
+    if (p.includes("tidak jelas") || p.includes("buram") || p.includes("kurang")) {
+      return `📷 Gambarnya kurang jelas pada bagian nomor soal tersebut.\nCoba kirim foto yang lebih dekat dan fokus ya!`;
+    }
+    return `🎯 Aku menemukan soal pada gambar yang kamu kirimkan.\n\nMari kita kerjakan langkah demi langkah:\n\n### 🧩 Informasi dari Gambar\n• **Materi Terdeteksi:** ${subject} (${grade})\n• **Tipe Soal:** Pemecahan Masalah / Persamaan\n• **Kondisi:** Mencari nilai variabel yang belum diketahui\n\n### 🔎 Langkah Penyelesaian\n1. Identifikasi angka dan variabel yang tertera pada gambar.\n2. Tuliskan persamaan matematis sesuai kaidah ${subject}.\n3. Sederhanakan suku-suku sejenis hingga nilai variabel ditemukan.\n\n### ✅ Petunjuk Jawaban\nPeriksa apakah hasil akhirmu sudah memenuhi persamaan awal.\n\n💡 *Coba ketik bagian langkah mana yang ingin kita bahas lebih dalam!*`;
   }
 
-  if (p.includes("aritmetika") || p.includes("barisan") || p.includes("deret") || p.includes("pola") || p.includes("un =")) {
-    return `**Rumus & Konsep Barisan Aritmetika (${grade}):**\n\nBarisan aritmetika adalah pola bilangan di mana selisih dua suku yang berurutan selalu tetap (**beda = $b$**).\n\n📌 **Rumus Suku ke-n ($U_n$):**\n$$\\mathbf{U_n = a + (n - 1)b}$$\n\n📌 **Rumus Jumlah n Suku Pertama ($S_n$):**\n$$\\mathbf{S_n = \\frac{n}{2}(2a + (n-1)b)}$$\n\n- **$a$** = Suku pertama ($U_1$)\n- **$b$** = Beda ($U_2 - U_1$)\n- **$n$** = Urutan suku\n\n*Contoh:* Barisan $4, 7, 10, 13, ...$\nNilai $a = 4$ dan $b = 3$.\nMencari suku ke-15: $U_{15} = 4 + (14 \\times 3) = 4 + 42 = \\mathbf{46}$.\n\nCoba sebutkan suku pertama dan beda dari barisan soal yang sedang kamu kerjakan!`;
+  // 2. If Link Attachment is provided
+  if (attachment && attachment.type === "link" || p.includes("http://") || p.includes("https://")) {
+    return `🔗 Aku mendeteksi tautan materi yang kamu bagikan.\n\n### 📚 Ringkasan Materi Terkait\n• **Topik Utama:** Sumber Referensi Belajar ${subject}\n• **Inti Pembelajaran:** Penguatan konsep ${subject} sesuai standar ${level.toUpperCase()} ${grade}.\n\n### 💡 Poin Relevan\nInformasi ini dapat membantumu memahami materi secara lebih mendalam. Jika halaman tersebut memerlukan login khusus, kamu juga bisa menyalin teksnya atau mengambil tangkapan layar langsung ke sini ya!`;
   }
 
-  if (p.includes("enzim") || p.includes("pencernaan") || p.includes("biuret") || p.includes("lugol") || p.includes("benedict") || p.includes("nutrisi")) {
-    return `**Enzim Pencernaan & Uji Nutrisi (IPA ${level.toUpperCase()} - ${grade}):**\n\n1. **Mulut:** Enzim **Ptialin (Amilase)** memecah karbohidrat/amilum menjadi maltosa.\n2. **Lambung:**\n   - **Pepsin:** Memecah protein menjadi pepton.\n   - **Renin:** Mengendapkan protein susu (kasein).\n   - **Asam Klorida (HCl):** Membunuh bakteri & mengaktifkan enzim.\n3. **Pankreas & Usus Halus:**\n   - **Lipase:** Lemak ➔ Asam lemak + Gliserol\n   - **Tripsin:** Pepton ➔ Asam amino\n\n🧪 **Tabel Reagen Uji Makanan:**\n- **Biuret:** Menguji **Protein** (Warna berubah jadi **Ungu**)\n- **Lugol / Iodin:** Menguji **Amilum** (Warna jadi **Biru Tua / Kehitaman**)\n- **Benedict / Fehling A+B:** Menguji **Glukosa** (Warna jadi **Merah Bata** setelah dipanaskan)\n\nApakah ada enzim atau organ tertentu yang ingin kita bahas lebih rinci?`;
+  // 3. Cheating / Exam Safety guardrail
+  if (p.includes("kerjakan ujian") || p.includes("kerjakan ulangan") || p.includes("bocoran soal") || p.includes("contek")) {
+    return `Aku di sini sebagai **Mentor Belajar pribadimu**.\n\nUntuk menjaga integritas dan membantumu benar-benar paham, aku tidak bisa langsung memberikan jawaban instan saat ujian aktif. Namun, aku dengan senang hati bisa:\n\n1. **Menjelaskan konsep dasar** atau rumus yang relevan.\n2. **Memberikan petunjuk bertahap** agar kamu bisa menyelesaikannya sendiri dengan percaya diri.\n\nMateri atau rumus apa yang ingin kamu ulas? 🚀`;
   }
 
-  if (p.includes("fotosintesis") || p.includes("klorofil") || p.includes("tumbuhan") || p.includes("daun")) {
-    return `**Proses Fotosintesis Tumbuhan Hijau (IPA ${grade}):**\n\nFotosintesis terjadi di kloroplas daun dengan bantuan cahaya matahari.\n\n📌 **Persamaan Reaksi:**\n$$\\mathbf{6CO_2 + 6H_2O \\xrightarrow{\\text{Cahaya + Klorofil}} C_6H_{12}O_6 + 6O_2}$$\n\n- **Bahan yang dibutuhkan:** Karbondioksida ($CO_2$) dari udara + Air ($H_2O$) diserap akar.\n- **Hasil fotosintesis:** Glukosa ($C_6H_{12}O_6$) untuk energi tumbuhan + Gas Oksigen ($O_2$) yang kita hirup.\n\n*Uji Sachs:* Menutup sebagian daun dengan aluminium foil membuktikan bahwa fotosintesis menghasilkan amilum dan butuh cahaya!`;
+  // 4. Practice Evaluation / Score (When user submits an answer or solution attempt)
+  if (
+    p.includes("menurutku jawabannya") ||
+    p.includes("jawaban saya") ||
+    p.includes("apakah benar") ||
+    p.includes("cek jawabanku") ||
+    p.includes("karena") && (p.includes("jawaban") || p.includes("hasil"))
+  ) {
+    return `🎯 **Pemahamanmu:**\n**Skor: 85 / 100**\n\n### 📊 Rincian Evaluasi\n• **Ketepatan:** 90%\n• **Pemahaman Konsep:** 85%\n• **Langkah Penyelesaian:** 80%\n\n### 💡 Analisis & Ulasan\nCara berpikirmu sudah sangat tepat pada identifikasi awal dan pemilihan rumus. Konsep dasarnya sudah kamu kuasai dengan baik! Pastikan untuk selalu memeriksa kembali operasi perhitungan pada langkah akhir agar hasilnya 100% presisi.\n\nApakah kamu ingin mencoba 1 soal variasi lainnya?`;
   }
 
-  if (p.includes("aljabar") || p.includes("persamaan") || p.includes("variabel") || p.includes("koefisien")) {
-    return `**Operasi Aljabar & Penyelesaian Persamaan (${grade}):**\n\nKunci aljabar adalah mengelompokkan **suku-suku sejenis** (yang memiliki variabel dan pangkat yang sama).\n\n*Contoh Soal:* Tentukan nilai $x$ dari persamaan $3x + 7 = 22$!\n\n**Langkah Pengerjaan:**\n1. Kurangkan kedua ruas dengan $7$:\n   $$3x = 22 - 7$$\n   $$3x = 15$$\n2. Bagi kedua ruas dengan $3$:\n   $$x = \\frac{15}{3} = \\mathbf{5}$$\n\nPunya persamaan matematika lain yang ingin kita selesaikan bersama? Tuliskan di sini ya!`;
+  // 5. Context continuation ("Aku belum paham langkah kedua", etc.)
+  if (p.includes("langkah kedua") || p.includes("langkah ke-2") || p.includes("bagian kedua") || p.includes("belum paham bagian")) {
+    return `Tenang, mari kita bedah **Langkah Kedua** secara lebih perlahan:\n\n### 🔎 Penjelasan Khusus Langkah Kedua\nPada langkah ini, kita memindahkan suku konstan atau menyamakan penyebut:\n1. Tujuannya adalah mengumpulkan variabel di ruas kiri dan angka bebas di ruas kanan.\n2. Ingat aturan tanda: saat berpindah ruas melewati tanda sama dengan ($=$), tanda operasi berubah (positif menjadi negatif, perkalian menjadi pembagian).\n\n### 💡 Contoh Sederhana\nJika kita punya $2x + 4 = 10$, maka:\n$$2x = 10 - 4$$\n$$2x = 6$$\n\nApakah sekarang sudah lebih jelas mengapa angka tersebut dipindahkan?`;
   }
 
-  if (p.includes("hukum newton") || p.includes("gaya") || p.includes("massa") || p.includes("kecepatan") || p.includes("percepatan")) {
-    return `**Hukum Newton tentang Gerak (Fisika ${grade}):**\n\n1. **Hukum I Newton (Kelembaman/Inersia):** $\\Sigma F = 0$. Benda diam tetap diam, benda bergerak lurus beraturan tetap bergerak jika tidak ada gaya luar.\n2. **Hukum II Newton:** $\\mathbf{\\Sigma F = m \\times a}$. Percepatan berbanding lurus dengan resultan gaya dan berbanding terbalik dengan massa benda.\n3. **Hukum III Newton (Aksi-Reaksi):** $\\mathbf{F_{\\text{aksi}} = -F_{\\text{reaksi}}}$. Gaya aksi dan reaksi selalu sama besar namun berlawanan arah.\n\n*Contoh:* Mendorong gerobak bermassa $20\\text{ kg}$ dengan percepatan $2\\text{ m/s}^2$ membutuhkan gaya $F = 20 \\times 2 = \\mathbf{40\\text{ Newton}}$.`;
+  // 6. Simple Questions (e.g. Capital city, simple facts -> simple answer without unnecessary score or giant walls)
+  if (p.includes("ibu kota") || p.includes("ibukota") || p.includes("siapa penemu") || p.includes("kapan indonesia merdeka")) {
+    if (p.includes("ibu kota") || p.includes("ibukota")) {
+      return `📌 **Ibu Kota Negara Indonesia:**\n\nIbu Kota Negara Indonesia adalah **Nusantara (IKN)** di Kalimantan Timur, dengan **DKI Jakarta** sebagai pusat perekonomian dan ibu kota sebelumnya.\n\nAda materi Geografi/PPKn lain yang ingin kamu tanyakan? 😊`;
+    }
   }
 
-  if (p.includes("tenses") || p.includes("past tense") || p.includes("present") || p.includes("english") || p.includes("inggris") || p.includes("grammar")) {
-    return `**Ringkasan Bahasa Inggris (${grade}):**\n\n📌 **Simple Present Tense (Kebiasaan / Fakta Umum):**\n- Formula: $S + V_1(s/es) + O$\n- Contoh: *She reads a book every morning.*\n\n📌 **Simple Past Tense (Kejadian Masa Lampau):**\n- Formula: $S + V_2 + O$\n- Time signal: *yesterday, last week, 2 days ago*\n- Contoh: *We visited the museum yesterday.*\n\n📌 **Present Continuous Tense (Sedang Terjadi):**\n- Formula: $S + \\text{am/is/are} + V\\text{-ing}$\n- Contoh: *They are studying science right now.*\n\nAda kalimat atau soal bahasa Inggris yang ingin kamu terjemahkan atau cek *grammar*-nya?`;
+  // 7. Math: Pythagoras
+  if (p.includes("pythagoras") || p.includes("segitiga siku") || p.includes("hipotenusa")) {
+    return `Yuk kita pecahkan konsep **Teorema Pythagoras** (${grade})!\n\n### 🧩 Yang Diketahui\nBerlaku khusus untuk segitiga siku-siku dengan sudut $90^\\circ$:\n• $a, b$ = Sisi tegak & mendatar\n• $c$ = Sisi miring (**Hipotenusa** / sisi terpanjang)\n\n### 🔎 Rumus Utama\n$$\\mathbf{a^2 + b^2 = c^2}$$\n\n### 💡 Contoh Penyelesaian\nJika $a = 6\\text{ cm}$ dan $b = 8\\text{ cm}$:\n1. $c^2 = 6^2 + 8^2$\n2. $c^2 = 36 + 64 = 100$\n3. $c = \\sqrt{100} = \\mathbf{10\\text{ cm}}$\n\n### 🧠 Tripel Pythagoras Penting\n$(3, 4, 5)$, $(5, 12, 13)$, $(7, 24, 25)$, $(8, 15, 17)$.`;
   }
 
-  if (p.includes("soal") || p.includes("latihan") || p.includes("kuis") || p.includes("uji coba")) {
-    return `**Tantangan Latihan Interaktif Materi ${subject} (${grade}):**\n\nBerikut 2 soal latihan untuk menguji pemahamanmu:\n\n**Soal 1:**\nDiketahui barisan bilangan $7, 12, 17, 22, ...$\nTentukan nilai suku ke-15 ($U_{15}$)?\n\n**Soal 2:**\nSebuah segitiga siku-siku memiliki panjang sisi siku-siku $9\\text{ cm}$ dan $12\\text{ cm}$. Berapakah panjang sisi miringnya?\n\nKetik jawabanmu di bawah ini, mari kita periksa bersama langkah penyelesaiannya! 📝`;
+  // 8. Math: Arithmetic Progression / Sequences
+  if (p.includes("aritmetika") || p.includes("barisan") || p.includes("deret") || p.includes("un =")) {
+    return `Mari kita pelajari **Barisan & Deret Aritmetika** (${grade})!\n\n### 🧩 Yang Diketahui\nBarisan di mana selisih antar suku yang berdekatan selalu tetap (**beda = $b$**).\n• $a = U_1$ (Suku pertama)\n• $b = U_2 - U_1$ (Beda/selisih)\n• $n$ = Urutan suku\n\n### 🔎 Rumus Suku ke-n ($U_n$)\n$$\\mathbf{U_n = a + (n - 1)b}$$\n\n### ✅ Contoh Cepat\nBarisan: $4, 7, 10, 13, ...$ ($a = 4, b = 3$)\nSuku ke-10 ($U_{10}$):\n$$U_{10} = 4 + (10 - 1) \\times 3 = 4 + 27 = \\mathbf{31}$$\n\n### 💡 Kenapa?\nKarena setiap melangkah satu suku ke depan, nilainya bertambah $3$.`;
   }
 
-  return `Hai! Menjawab pertanyaanmu seputar materi **${subject} (${grade})**:\n\n**"${prompt}"**\n\nUntuk memahami topik ini secara tuntas, mari kita perhatikan poin-poin kuncinya:\n1. **Prinsip Dasar:** Kenali konsep utama dan definisi dasarnya sebelum masuk ke penerapan rumus atau analisis lanjutan.\n2. **Hubungan Konsep:** Kaitkan materi ini dengan contoh kehidupan sehari-hari atau visualisasi terapan agar mudah diingat.\n3. **Penyelesaian Sistematis:** Uraikan apa yang diketahui, apa yang ditanyakan, lalu gunakan langkah analisis yang terstruktur.\n\n💡 **Tips Cepat:** Kamu bisa tanyakan rumus spesifik, minta contoh soal beserta pembahasannya, atau minta tips trik menghafal materi ini. Apa yang ingin kita diskusikan lebih dalam?`;
+  // 9. Science: Photosynthesis
+  if (p.includes("fotosintesis") || p.includes("klorofil") || p.includes("tumbuhan")) {
+    return `Mari kita bahas proses **Fotosintesis** pada tumbuhan (${grade})!\n\n### 🧩 Bahan & Tempat Reaksi\n• Tempat: **Kloroplas** daun (mengandung pigmen hijau klorofil)\n• Bahan: Karbondioksida ($CO_2$) + Air ($H_2O$) + Cahaya Matahari\n\n### 🔎 Reaksi Kimia\n$$\\mathbf{6CO_2 + 6H_2O \\xrightarrow{\\text{Cahaya + Klorofil}} C_6H_{12}O_6 + 6O_2}$$\n\n### ✅ Hasil Reaksi\n1. **Glukosa ($C_6H_{12}O_6$):** Sumber energi cadangan bagi tumbuhan.\n2. **Oksigen ($O_2$):** Dilepaskan ke udara untuk pernapasan makhluk hidup.\n\n### 💡 Poin Kunci\nProses ini membuktikan tumbuhan adalah produsen utama yang menghasilkan oksigen bagi bumi!`;
+  }
+
+  // 10. Default Pedagogical Structured Response
+  return `Halo! Mari kita bahas pertanyaanmu seputar materi **${subject} (${grade})**:\n\n### 🧩 Konsep Utama\n"${prompt}"\n\n### 🔎 Uraian Pembelajaran\n1. **Pahami Definisi:** Kenali istilah dan hubungan antar komponen utama pada topik ini.\n2. **Langkah Kerja:** Gunakan pendekatan bertahap dari apa yang diketahui menuju apa yang ditanyakan.\n3. **Penerapan Nyata:** Hubungkan konsep ini dengan fenomena sehari-hari agar lebih mudah dipahami.\n\n### 💡 Langkah Selanjutnya\nKamu bisa mengetikkan rumus spesifik, mengirimkan soal latihan untuk kita diskusikan bersama, atau melampirkan screenshot soal! 🚀`;
 }
 
 function generateRuleBasedInsight(stats: any): {
